@@ -89,7 +89,7 @@ No Visual Studio solution is required — the widget compiles directly with the 
 build.cmd
 ```
 
-This compiles `src\AssemblyInfo.cs`, `src\Program.cs`, `src\SnapWidgetForm.cs`, `src\TasksService.cs`, and `src\CalendarForm.cs` into `bin\GoogleCalendarWidget.exe`. Because it targets `csc.exe` 4.0, keep all C# source files compatible with **C# 5 syntax** (avoid `?.`, string interpolation `$""`, and expression-bodied members).
+This compiles `src\AssemblyInfo.cs`, `src\GoogleAuthService.cs`, `src\Program.cs`, `src\SnapWidgetForm.cs`, `src\TasksService.cs`, and `src\CalendarForm.cs` into `bin\GoogleCalendarWidget.exe`. Because it targets `csc.exe` 4.0, keep all C# source files compatible with **C# 5 syntax** (avoid `?.`, string interpolation `$""`, and expression-bodied members).
 
 Changes under `www\` (HTML/CSS/JS/SVG) do not require a rebuild — restart `GoogleCalendarWidget.exe` to apply them.
 
@@ -98,7 +98,7 @@ Changes under `www\` (HTML/CSS/JS/SVG) do not require a rebuild — restart `Goo
 Version management uses [`VERSION`](VERSION) (SemVer `X.Y.Z`) as the single source of truth alongside [`CHANGELOG.md`](CHANGELOG.md).
 
 ```powershell
-# 1. Bump VERSION (e.g. 1.0.1 or 1.1.0) and update CHANGELOG.md
+# 1. Bump VERSION (e.g. 1.2.1 or 1.3.0) and update CHANGELOG.md
 # 2. Stop the running widget, sync AssemblyInfo.cs, build, and create the release zip:
 Stop-Process -Name GoogleCalendarWidget -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 600
@@ -106,10 +106,10 @@ powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 
 # 3. Commit, tag, and publish the GitHub Release:
 git add VERSION CHANGELOG.md src/AssemblyInfo.cs
-git commit -m "chore(release): v1.0.1"
-git tag -a v1.0.1 -m "Release v1.0.1"
+git commit -m "chore(release): v1.2.1"
+git tag -a v1.2.1 -m "Release v1.2.1"
 git push origin main --tags
-gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v1.0.1" --notes "See CHANGELOG.md for details."
+gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-win-x64.zip --title "v1.2.1" --notes "See CHANGELOG.md for details."
 ```
 
 `scripts\package.ps1` updates `src\AssemblyInfo.cs`, compiles `bin\GoogleCalendarWidget.exe`, builds a clean `dist\GoogleCalendarWidget-v<VERSION>-win-x64.zip` excluding all personal files (`data\`, `userdata\`, `config.json`, `widget.log`, `HANDOFF.md`), and prints its SHA-256 hash. See [docs/RELEASE.md](docs/RELEASE.md) for the full checklist.
@@ -118,14 +118,14 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 
 - **Real-time two-way sync**: events and tasks created or checked off on your desktop automatically sync via your Google account with Google Calendar & Tasks on web and mobile (Android / iOS)
 - **Unified Calendar & Tasks view** with two modes: tab switcher (**A**) and collapsible side panel (**B**)
-- **Zero-flicker expand/collapse animation** using a constant-size transparent backing window + `SetWindowRgn` click-through clipping
-- **3-mode calendar grid** with a dedicated weekday header bar: switch between **Auto (5–6 rows)**, **Current Month Only**, and **Fixed 6 Weeks**
-- **Multi-direction live window resize** (left, bottom-left, right, bottom-right, bottom) with **magnetic snapping** to screen work-area edges and compatible sibling desktop widgets
+- **Dedicated weekday header bar & 3-mode calendar grid**: switch between **Auto (5–6 rows)**, **Current Month Only**, and **Fixed 6 Weeks** with unified 6-row typography (`12px` dates, `11px` event pills)
+- **Multi-direction live window resize & magnetic snapping**: drag left, bottom-left, right, bottom-right, or bottom edges, snap cleanly to screen work-area edges and sibling widgets, use the **Square Size (`468×468`)** preset, or reset to the active monitor's top-right corner
+- **Zero-flicker animations & crisp ClearType text**: constant-size transparent backing window + `SetWindowRgn` click-through clipping with animation-only GPU layer promotion
 - **Inline creation & quick task management**: add events/tasks from any date, toggle completion with undo snackbar, delete tasks
+- **Unified OAuth 2.0 single sign-in & DPAPI encryption**: in-widget setup modal, loopback `127.0.0.1` PKCE login, and Windows DPAPI (`CurrentUser`) token encryption — zero telemetry, strictly local
 - **Bilingual UI**: instant **English / Korean** switching with locale-appropriate public holiday feeds
 - **Google Contacts birthdays**: displayed automatically (read-only)
-- **System tray & menu controls**: show/hide, switch layout mode, toggle always-on-top, **Start with Windows**, change language, Google Account Setup, exit
-- **Privacy-first**: zero telemetry, zero external backend servers — communicates only with Google APIs
+- **System tray & menu controls**: show/hide, layout mode, calendar grid mode, always-on-top, **Start with Windows**, language, position reset, Google Account Setup, exit
 
 ## Configuration
 

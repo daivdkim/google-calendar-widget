@@ -94,7 +94,7 @@ build.cmd
 버전 기준 파일은 루트의 [`VERSION`](VERSION) (`X.Y.Z`)이며 변경 이력은 [`CHANGELOG.md`](CHANGELOG.md)에서 관리합니다.
 
 ```powershell
-# 1. VERSION 수정 (예: 1.0.1, 1.1.0) 및 CHANGELOG.md 기록
+# 1. VERSION 수정 (예: 1.2.1, 1.3.0) 및 CHANGELOG.md 기록
 # 2. 실행 중인 위젯 종료 → AssemblyInfo 동기화 → 빌드 → 배포용 zip 생성:
 Stop-Process -Name GoogleCalendarWidget -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 600
@@ -102,10 +102,10 @@ powershell -ExecutionPolicy Bypass -File scripts\package.ps1
 
 # 3. 커밋, 태그, GitHub Release 발행:
 git add VERSION CHANGELOG.md src/AssemblyInfo.cs
-git commit -m "chore(release): v1.0.1"
-git tag -a v1.0.1 -m "Release v1.0.1"
+git commit -m "chore(release): v1.2.1"
+git tag -a v1.2.1 -m "Release v1.2.1"
 git push origin main --tags
-gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v1.0.1" --notes "See CHANGELOG.md for details."
+gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-win-x64.zip --title "v1.2.1" --notes "See CHANGELOG.md for details."
 ```
 
 자세한 체크리스트는 [docs/RELEASE.md](docs/RELEASE.md)를 참고하세요.
@@ -114,14 +114,14 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 
 - **실시간 양방향 동기화**: 바탕화면에서 등록·완료한 일정과 할 일이 구글 계정을 통해 웹과 모바일(Android / iOS) Google Calendar · Tasks 앱에도 자동으로 연동됩니다
 - **캘린더 · 할 일 통합 위젯**: 탭 전환형(**A**) / 우측 접이식 패널형(**B**) 지원
-- **깜빡임 없는 펼침/접힘 애니메이션**: 고정 크기 투명 창 + `SetWindowRgn` 클릭 통과 클리핑
-- **요일 헤더 바 & 3가지 달력 표시 방식**: `자동(5~6줄)` / `월말까지만` / `6주 고정` 실시간 전환
-- **다방향 실시간 창 크기 조절 및 자석 스냅**: 좌·좌하단·우·우하단·하단 드래그 조절 및 모니터 작업 영역/형제 위젯 경계 자동 부착
+- **요일 헤더 바 & 3가지 달력 표시 방식**: `자동(5~6줄)` / `월말까지만` / `6주 고정` 실시간 전환 및 6주 달력 동일 가독성 유지
+- **다방향 실시간 창 크기 조절 & 자석 스냅**: 좌·좌하단·우·우하단·하단 드래그 조절, **`정사각형 (468×468)`** 프리셋, 현재 모니터 우상단 기본 위치 초기화, 작업 영역/형제 위젯 경계 자동 부착
+- **깜빡임 없는 애니메이션 & 선명한 ClearType 렌더링**: 고정 크기 투명 창 + `SetWindowRgn` 클릭 통과 클리핑 및 애니메이션 구간 한정 GPU 레이어 적용
 - **빠른 일정/할 일 등록 · 완료(실행 취소 스낵바) · 삭제**
+- **통합 OAuth 2.0 1클릭 로그인 & Windows DPAPI 토큰 암호화**: 위젯 내 설정 모달, `127.0.0.1` 루프백 PKCE 로그인, `CurrentUser` 암호화 저장 (텔레메트리 및 중계 서버 없음)
 - **한/영 실시간 전환** 및 언어별 공휴일 피드 연동
 - **Google 연락처 생일 표시** (읽기 전용)
-- **트레이 · 메뉴 제어**: 표시/숨김, 레이아웃 모드, 항상 위, **Windows 시작 시 자동 실행**, 언어 전환, Google 계정 연결, 종료
-- **로컬 전용**: 텔레메트리 및 중계 서버 없음
+- **트레이 · 메뉴 제어**: 표시/숨김, 레이아웃 모드, 달력 표시 방식, 항상 위, **Windows 시작 시 자동 실행**, 언어 전환, 위치 초기화, Google 계정 연결, 종료
 
 ## 설정 (Configuration)
 
