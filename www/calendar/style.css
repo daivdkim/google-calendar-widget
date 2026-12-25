@@ -86,7 +86,6 @@ html, body {
   border-radius: 16px;
   padding: 10px 8px 8px 8px;
   overflow: hidden;
-  transform: translateZ(0);
 }
 
 .widget-shell.anchor-left {
@@ -95,6 +94,7 @@ html, body {
 }
 
 .widget-shell.animating {
+  transform: translateZ(0);
   transition: width 210ms var(--ease-emph);
 }
 
@@ -295,8 +295,8 @@ html, body {
   position: absolute;
   top: 40px;
   right: 0;
-  min-width: 214px;
-  padding: 6px 0;
+  min-width: 224px;
+  padding: 4px 0;
   background: #FFFFFF;
   border: 1px solid #DADCE0;
   border-radius: 8px;
@@ -324,12 +324,12 @@ html, body {
 
 .menu-item {
   width: 100%;
-  padding: 8px 14px;
+  padding: 5px 14px;
   border: 0;
   background: transparent;
   color: var(--text-main);
   text-align: left;
-  font: 400 13px/18px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  font: 400 12.5px/18px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -339,7 +339,7 @@ html, body {
 .menu-item:hover { background: var(--row-hover); }
 .menu-item.active { color: var(--accent); font-weight: 500; }
 
-.menu-sep { height: 1px; margin: 4px 0; background: #ECEFF1; }
+.menu-sep { height: 1px; margin: 3px 0; background: #ECEFF1; }
 .menu-check { color: var(--accent); font-weight: 700; margin-left: 8px; }
 
 /* Main Columns Layout (primary col + pre-painted right column) */
@@ -479,7 +479,26 @@ html, body {
   flex-direction: column;
 }
 
-/* Calendar Grid */
+/* Dedicated Weekday Strip + Calendar Grid */
+.cal-weekdays {
+  flex: 0 0 22px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--grid-line);
+  background: var(--bg-card);
+}
+
+.wd-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 11px/1 "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.wd-cell.sun { color: var(--sun); }
+.wd-cell.sat { color: var(--sat); }
+
 .cal-grid {
   flex: 1 1 auto;
   min-height: 0;
@@ -490,16 +509,15 @@ html, body {
 }
 
 .cal-grid.rows-6 .day-cell { padding: 2px 0 1px 0; gap: 1px; }
-.cal-grid.rows-6 .wd-label { font-size: 10.5px; line-height: 13px; margin-top: 0; }
-.cal-grid.rows-6 .day-num-wrap { min-height: 19px; }
-.cal-grid.rows-6 .day-num { min-width: 20px; height: 20px; line-height: 20px; font-size: 11px; }
-.cal-grid.rows-6 .day-num.is-num { width: 20px; }
+.cal-grid.rows-6 .day-num-wrap { min-height: 22px; }
+.cal-grid.rows-6 .day-num { min-width: 22px; height: 22px; line-height: 22px; font-size: 12px; }
+.cal-grid.rows-6 .day-num.is-num { width: 22px; }
 .cal-grid.rows-6 .events-col { gap: 1px; }
 .cal-grid.rows-6 .hol-pill,
 .cal-grid.rows-6 .bday-pill,
 .cal-grid.rows-6 .ev-pill,
-.cal-grid.rows-6 .task-pill { height: 16px; line-height: 16px; font-size: 10px; }
-.cal-grid.rows-6 .more-link { height: 14px; line-height: 14px; font-size: 10px; }
+.cal-grid.rows-6 .task-pill { height: 18px; line-height: 18px; font-size: 11px; }
+.cal-grid.rows-6 .more-link { height: 16px; line-height: 16px; font-size: 10.5px; }
 
 .day-cell {
   position: relative;
@@ -519,6 +537,8 @@ html, body {
 .day-cell.has-right { border-right: 1px solid var(--grid-line); }
 .day-cell.has-bottom { border-bottom: 1px solid var(--grid-line); }
 .day-cell:hover { background: var(--bg-shell); }
+.day-cell.empty-out { background: #FAFBFD; cursor: default; }
+.day-cell.empty-out:hover { background: #FAFBFD; }
 
 .wd-label {
   flex: 0 0 auto;
@@ -585,7 +605,7 @@ html, body {
   border-radius: 4px;
   background: var(--holiday);
   color: #FFFFFF;
-  font: 500 10.5px/19px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  font: 500 11px/19px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
   letter-spacing: -0.3px;
   text-align: left;
   white-space: nowrap;
@@ -605,7 +625,7 @@ html, body {
   border-radius: 4px;
   background: #33B679;
   color: #FFFFFF;
-  font: 500 10.5px/19px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  font: 500 11px/19px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
   letter-spacing: -0.2px;
   text-align: left;
   white-space: nowrap;
@@ -673,7 +693,7 @@ html, body {
   border-radius: 4px;
   background: var(--task-chip);
   color: #FFFFFF;
-  font: 500 10.5px/19px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  font: 500 11px/19px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -1418,6 +1438,16 @@ html, body {
 .g-tip.show { opacity: 1; transform: translateY(0); }
 
 /* Resize Grips */
+.resize-left {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 6px;
+  bottom: 16px;
+  cursor: ew-resize;
+  z-index: 40;
+}
+
 .resize-right {
   position: absolute;
   top: 16px;
@@ -1436,6 +1466,16 @@ html, body {
   height: 6px;
   cursor: ns-resize;
   z-index: 40;
+}
+
+.resize-corner-bl {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nesw-resize;
+  z-index: 45;
 }
 
 .resize-corner {
@@ -1700,6 +1740,48 @@ html, body {
 }
 .auth-spacer { flex: 1; }
 .btn-ghost.danger { color: #B3261E; }
+
+/* Compact Calendar Grid Mode Row in More Menu */
+.menu-grid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 14px;
+}
+
+.menu-grid-label {
+  font: 400 12.5px/18px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.menu-grid-seg {
+  display: inline-flex;
+  border: 1px solid #C4C7C5;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.menu-grid-btn {
+  border: 0;
+  background: transparent;
+  padding: 3px 8px;
+  font: 500 11px/16px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  color: var(--text-sub);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 90ms linear, color 90ms linear;
+}
+.menu-grid-btn + .menu-grid-btn {
+  border-left: 1px solid #DDE3EA;
+}
+.menu-grid-btn:hover { background: var(--hover-bg); }
+.menu-grid-btn.active {
+  background: #C2E7FF;
+  color: #004A77;
+}
 
 /* Always win over custom display properties */
 .hidden {

@@ -23,7 +23,7 @@ Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 
 [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 `.zip`을 내려받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
 
 ```shell
-# GoogleCalendarWidget-v1.1.0-win-x64.zip 압축 해제 후:
+# GoogleCalendarWidget-v1.2.0-win-x64.zip 압축 해제 후:
 launch.cmd
 ```
 
@@ -115,7 +115,8 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 - **실시간 양방향 동기화**: 바탕화면에서 등록·완료한 일정과 할 일이 구글 계정을 통해 웹과 모바일(Android / iOS) Google Calendar · Tasks 앱에도 자동으로 연동됩니다
 - **캘린더 · 할 일 통합 위젯**: 탭 전환형(**A**) / 우측 접이식 패널형(**B**) 지원
 - **깜빡임 없는 펼침/접힘 애니메이션**: 고정 크기 투명 창 + `SetWindowRgn` 클릭 통과 클리핑
-- **자석 스냅**: 모니터 작업 영역 테두리 및 호환 형제 위젯 경계에 자연스럽게 부착
+- **요일 헤더 바 & 3가지 달력 표시 방식**: `자동(5~6줄)` / `월말까지만` / `6주 고정` 실시간 전환
+- **다방향 실시간 창 크기 조절 및 자석 스냅**: 좌·좌하단·우·우하단·하단 드래그 조절 및 모니터 작업 영역/형제 위젯 경계 자동 부착
 - **빠른 일정/할 일 등록 · 완료(실행 취소 스낵바) · 삭제**
 - **한/영 실시간 전환** 및 언어별 공휴일 피드 연동
 - **Google 연락처 생일 표시** (읽기 전용)
@@ -133,6 +134,7 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 | `calendar.activeTab` | `String` (`"calendar"` \| `"tasks"`) | `"calendar"` | A 모드에서 현재 열린 탭 |
 | `calendar.sideOpen` | `Boolean` | `true` | B 모드에서 우측 할 일 패널 펼침 여부 |
 | `calendar.sidePanelWidth` | `Number` (`240`~`420`) | `280` | 우측 할 일 패널 너비(px) |
+| `calendar.gridMode` | `String` (`"auto"` \| `"only"` \| `"fixed6"`) | `"auto"` | 달력 표시 방식 (`자동 5~6줄` / `월말까지만` / `6주 고정`) |
 | `calendar.x`, `y`, `w`, `h` | `Number` | `1380`, `0`, `540`, `422` | 저장된 창 위치 및 기본 크기(px) |
 | `calendar.topMost` / `visible` | `Boolean` | `false` / `true` | 항상 위 고정 / 시작 시 표시 여부 |
 

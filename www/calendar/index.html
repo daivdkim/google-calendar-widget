@@ -84,9 +84,15 @@
               <span id="menuAutoStartLabel">Windows 시작 시 자동 실행</span>
               <span id="menuAutoStartCheck" class="menu-check"></span>
             </button>
+            <div class="menu-grid-row">
+              <span id="menuGridModeLabel" class="menu-grid-label">달력 표시</span>
+              <div class="menu-grid-seg" role="group" aria-label="달력 표시 방식">
+                <button class="menu-grid-btn" type="button" data-grid="only">월말만</button>
+                <button class="menu-grid-btn active" type="button" data-grid="auto">5~6줄</button>
+                <button class="menu-grid-btn" type="button" data-grid="fixed6">6주</button>
+              </div>
+            </div>
             <button id="menuSquareSize" class="menu-item" type="button">정사각형 크기 (468×468)</button>
-            <button id="menuSnapOrig" class="menu-item" type="button">기존 위치로 (1380, 0)</button>
-            <button id="menuResetPos" class="menu-item" type="button">기본 위치로</button>
             <button id="menuAuthSetup" class="menu-item" type="button">Google 계정 연결...</button>
             <button id="menuHelp" class="menu-item" type="button">도움말</button>
             <div class="menu-sep"></div>
@@ -96,6 +102,7 @@
 
         <div id="mainCard" class="cal-card">
           <div id="calendarPane" class="cal-pane">
+            <div id="calWeekdays" class="cal-weekdays" aria-hidden="true"></div>
             <main id="calGrid" class="cal-grid" role="grid" aria-label="월간 캘린더"></main>
           </div>
           <div id="tasksFullPane" class="tasks-full-pane hidden"></div>
@@ -316,8 +323,10 @@
     <div id="gTip" class="g-tip" role="tooltip" aria-hidden="true"></div>
 
     <!-- Resize Grips -->
+    <div id="resizeLeft" class="resize-left"></div>
     <div id="resizeRight" class="resize-right"></div>
     <div id="resizeBottom" class="resize-bottom"></div>
+    <div id="resizeCornerBL" class="resize-corner-bl"></div>
     <div id="resizeCorner" class="resize-corner"></div>
     </div>
   </div>

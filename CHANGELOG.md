@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+### Added
+- **Dedicated weekday header bar** (`#calWeekdays`) positioned above the monthly grid with Sunday red (`#D93025`) and Saturday blue (`#1A73E8`) styling, keeping 5-row and 6-row months cleanly aligned.
+- **3-mode calendar grid setting** (`calendar.gridMode`): choose between `auto` (5–6 rows, default), `only` (current month dates only), and `fixed6` (fixed 6 weeks) from both the in-widget `⋮` menu and the system tray menu.
+- **Left and bottom-left live resize grips** (`HTLEFT`, `HTBOTTOMLEFT`) with right-edge-anchored magnetic snapping.
+
+### Changed
+- **Unified 6-row typography**: 6-row months now keep the same readable font and pill sizes as 5-row months (`12px` dates, `11px` event pills).
+- **Simplified position menu**: removed hardcoded coordinate options from the in-widget `⋮` menu while keeping **Square Size (468×468)**. The system tray's **Default Position & Size** now adapts to the top-right corner of the active monitor's work area (`540×435`).
+
+### Fixed
+- **Live window resize clipping and reflow**: cached `SetWindowRgn` updates now run on every resize frame alongside a JavaScript `resize` handler so edges and rows never slice during drag resizing.
+- **ClearType text sharpness at arbitrary widths**: GPU layer promotion (`transform: translateZ(0)`) is now applied only during expand/collapse animations (`.widget-shell.animating`), restoring crisp native Windows ClearType rendering at rest.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

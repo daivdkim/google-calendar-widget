@@ -38,6 +38,7 @@ namespace GoogleCalendarWidget
         public string activeTab = "calendar"; // "calendar" or "tasks"
         public bool sideOpen = true;
         public int sidePanelWidth = 280;
+        public string gridMode = "auto"; // "auto" | "only" | "fixed6"
         public CalendarConfig()
         {
             x = 1380; y = 0; w = 540; h = 422;
@@ -126,11 +127,14 @@ namespace GoogleCalendarWidget
         private ToolStripMenuItem _miAutoStart;
         private ToolStripMenuItem _miPos;
         private ToolStripMenuItem _miCalSq;
-        private ToolStripMenuItem _miCalOrig;
         private ToolStripMenuItem _miCalReset;
         private ToolStripMenuItem _miLang;
         private ToolStripMenuItem _miLangKo;
         private ToolStripMenuItem _miLangEn;
+        private ToolStripMenuItem _miGridMode;
+        private ToolStripMenuItem _miGridAuto;
+        private ToolStripMenuItem _miGridOnly;
+        private ToolStripMenuItem _miGridFixed6;
         private ToolStripMenuItem _miAuth;
         private ToolStripMenuItem _miExitAll;
         private bool _syncingChecks = false;
@@ -239,13 +243,19 @@ namespace GoogleCalendarWidget
             _miPos = new ToolStripMenuItem("위치·크기 초기화");
             _miCalSq = new ToolStripMenuItem("정사각형 (468×468)");
             _miCalSq.Click += delegate { EnsureShown("calendar"); _calendarForm.ApplyBounds(_calendarForm.VisualBounds.Left, _calendarForm.Top, 468, 468); };
-            _miCalOrig = new ToolStripMenuItem("기존 위치 (1380, 0)");
-            _miCalOrig.Click += delegate { EnsureShown("calendar"); _calendarForm.ApplyBounds(1380, 0, 540, 422); };
-            _miCalReset = new ToolStripMenuItem("기본 위치 (360, 120)");
-            _miCalReset.Click += delegate { EnsureShown("calendar"); _calendarForm.ApplyBounds(360, 120, 540, 422); };
+            _miCalReset = new ToolStripMenuItem("기본 위치·크기");
+            _miCalReset.Click += delegate
+            {
+                EnsureShown("calendar");
+                Rectangle wa = Screen.FromControl(_calendarForm).WorkingArea;
+                int w = 540;
+                int h = 435;
+                int x = Math.Max(wa.Left, wa.Right - w);
+                int y = wa.Top;
+                _calendarForm.ApplyBounds(x, y, w, h);
+            };
 
             _miPos.DropDownItems.Add(_miCalSq);
-            _miPos.DropDownItems.Add(_miCalOrig);
             _miPos.DropDownItems.Add(_miCalReset);
 
             _miLang = new ToolStripMenuItem("언어 (Language)");
@@ -257,6 +267,20 @@ namespace GoogleCalendarWidget
             _miLangEn.Click += delegate { SetLanguage("en"); };
             _miLang.DropDownItems.Add(_miLangKo);
             _miLang.DropDownItems.Add(_miLangEn);
+
+            _miGridMode = new ToolStripMenuItem("달력 표시 방식");
+            _miGridAuto = new ToolStripMenuItem("다음 달까지 (자동 5~6줄)");
+            _miGridAuto.CheckOnClick = false;
+            _miGridAuto.Click += delegate { SetCalendarGridMode("auto"); };
+            _miGridOnly = new ToolStripMenuItem("월말까지만");
+            _miGridOnly.CheckOnClick = false;
+            _miGridOnly.Click += delegate { SetCalendarGridMode("only"); };
+            _miGridFixed6 = new ToolStripMenuItem("6주 고정");
+            _miGridFixed6.CheckOnClick = false;
+            _miGridFixed6.Click += delegate { SetCalendarGridMode("fixed6"); };
+            _miGridMode.DropDownItems.Add(_miGridAuto);
+            _miGridMode.DropDownItems.Add(_miGridOnly);
+            _miGridMode.DropDownItems.Add(_miGridFixed6);
 
             _miAuth = new ToolStripMenuItem("Google 계정 연결...");
             _miAuth.Click += delegate
@@ -277,6 +301,7 @@ namespace GoogleCalendarWidget
             menu.Items.Add(_miRefreshAll);
             menu.Items.Add(_miTopMostAll);
             menu.Items.Add(_miAutoStart);
+            menu.Items.Add(_miGridMode);
             menu.Items.Add(_miLang);
             menu.Items.Add(_miPos);
             menu.Items.Add(new ToolStripSeparator());
@@ -314,10 +339,13 @@ namespace GoogleCalendarWidget
             _miTopMostAll.Text = en ? "Always on Top" : "항상 위에 고정";
             if (_miAutoStart != null) _miAutoStart.Text = en ? "Start with Windows" : "Windows 시작 시 자동 실행";
             _miLang.Text = en ? "Language" : "언어 (Language)";
+            if (_miGridMode != null) _miGridMode.Text = en ? "Calendar Grid" : "달력 표시 방식";
+            if (_miGridAuto != null) _miGridAuto.Text = en ? "Auto (5–6 rows)" : "다음 달까지 (자동 5~6줄)";
+            if (_miGridOnly != null) _miGridOnly.Text = en ? "Current Month Only" : "월말까지만";
+            if (_miGridFixed6 != null) _miGridFixed6.Text = en ? "Fixed 6 Weeks" : "6주 고정";
             _miPos.Text = en ? "Reset Position / Size" : "위치·크기 초기화";
             _miCalSq.Text = en ? "Square (468×468)" : "정사각형 (468×468)";
-            _miCalOrig.Text = en ? "Default Corner (1380, 0)" : "기존 위치 (1380, 0)";
-            _miCalReset.Text = en ? "Reset (360, 120)" : "기본 위치 (360, 120)";
+            _miCalReset.Text = en ? "Default Position & Size" : "기본 위치·크기";
             if (_miAuth != null) _miAuth.Text = en ? "Google Account Setup..." : "Google 계정 연결...";
             _miExitAll.Text = en ? "Quit" : "종료";
             if (_trayIcon != null) _trayIcon.Text = en ? "Google Calendar & Tasks" : "구글 캘린더 · 할 일";
@@ -365,6 +393,9 @@ namespace GoogleCalendarWidget
                 if (_miAutoStart != null) _miAutoStart.Checked = IsAutoStartEnabled();
                 if (_miLangKo != null) _miLangKo.Checked = (Config.lang != "en");
                 if (_miLangEn != null) _miLangEn.Checked = (Config.lang == "en");
+                if (_miGridAuto != null) _miGridAuto.Checked = (Config.calendar.gridMode == "auto");
+                if (_miGridOnly != null) _miGridOnly.Checked = (Config.calendar.gridMode == "only");
+                if (_miGridFixed6 != null) _miGridFixed6.Checked = (Config.calendar.gridMode == "fixed6");
             }
             finally
             {
@@ -446,6 +477,7 @@ namespace GoogleCalendarWidget
                         if (cfg.calendar.activeTab != "calendar" && cfg.calendar.activeTab != "tasks") cfg.calendar.activeTab = "calendar";
                         if (cfg.calendar.sidePanelWidth < 240) cfg.calendar.sidePanelWidth = 280;
                         if (cfg.calendar.sidePanelWidth > 420) cfg.calendar.sidePanelWidth = 420;
+                        if (cfg.calendar.gridMode != "only" && cfg.calendar.gridMode != "fixed6") cfg.calendar.gridMode = "auto";
                         return cfg;
                     }
                 }
@@ -519,6 +551,16 @@ namespace GoogleCalendarWidget
             SyncTrayChecks();
             if (_calendarForm != null && !_calendarForm.IsDisposed) _calendarForm.RefreshStateUi();
             return ok;
+        }
+
+        public void SetCalendarGridMode(string mode)
+        {
+            string norm = (mode == "only" || mode == "fixed6") ? mode : "auto";
+            Config.calendar.gridMode = norm;
+            SaveConfig();
+            Log("app", "grid_mode=" + norm);
+            SyncTrayChecks();
+            if (_calendarForm != null && !_calendarForm.IsDisposed) _calendarForm.RefreshStateUi();
         }
 
         public void SaveConfig()

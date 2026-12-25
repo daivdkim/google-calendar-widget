@@ -23,7 +23,7 @@ A fast, minimal desktop widget that brings **Google Calendar** and **Google Task
 Download the latest release archive from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases), extract it to a permanent folder, and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
 
 ```shell
-# Extract GoogleCalendarWidget-v1.1.0-win-x64.zip to a folder of your choice, then:
+# Extract GoogleCalendarWidget-v1.2.0-win-x64.zip to a folder of your choice, then:
 launch.cmd
 ```
 
@@ -119,7 +119,8 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 - **Real-time two-way sync**: events and tasks created or checked off on your desktop automatically sync via your Google account with Google Calendar & Tasks on web and mobile (Android / iOS)
 - **Unified Calendar & Tasks view** with two modes: tab switcher (**A**) and collapsible side panel (**B**)
 - **Zero-flicker expand/collapse animation** using a constant-size transparent backing window + `SetWindowRgn` click-through clipping
-- **Magnetic snapping** to screen work-area edges and compatible sibling desktop widgets
+- **3-mode calendar grid** with a dedicated weekday header bar: switch between **Auto (5–6 rows)**, **Current Month Only**, and **Fixed 6 Weeks**
+- **Multi-direction live window resize** (left, bottom-left, right, bottom-right, bottom) with **magnetic snapping** to screen work-area edges and compatible sibling desktop widgets
 - **Inline creation & quick task management**: add events/tasks from any date, toggle completion with undo snackbar, delete tasks
 - **Bilingual UI**: instant **English / Korean** switching with locale-appropriate public holiday feeds
 - **Google Contacts birthdays**: displayed automatically (read-only)
@@ -160,6 +161,12 @@ Default: `280`
 
 Width in pixels of the collapsible Tasks side panel.
 
+#### `calendar.gridMode`
+Type: `String` (`"auto"` | `"only"` | `"fixed6"`)  
+Default: `"auto"`
+
+Controls which rows are shown in the monthly calendar grid: `"auto"` (5–6 rows as needed), `"only"` (current month only, blank out-of-month cells), or `"fixed6"` (always 6 weeks). Can be switched at runtime from the widget's `⋮` menu or the system tray menu.
+
 #### `calendar.x`, `calendar.y`, `calendar.w`, `calendar.h`
 Type: `Number`  
 Default: `1380`, `0`, `540`, `422`
@@ -182,6 +189,7 @@ Example `bin\config.json`:
     "activeTab": "calendar",
     "sideOpen": true,
     "sidePanelWidth": 280,
+    "gridMode": "auto",
     "x": 1380,
     "y": 0,
     "w": 540,

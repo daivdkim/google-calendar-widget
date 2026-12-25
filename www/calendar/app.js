@@ -39,9 +39,9 @@
   const menuAutoStart = document.getElementById("menuAutoStart");
   const menuAutoStartLabel = document.getElementById("menuAutoStartLabel");
   const menuAutoStartCheck = document.getElementById("menuAutoStartCheck");
+  const menuGridModeLabel = document.getElementById("menuGridModeLabel");
+  const menuGridBtns = document.querySelectorAll(".menu-grid-btn");
   const menuSquareSize = document.getElementById("menuSquareSize");
-  const menuSnapOrig = document.getElementById("menuSnapOrig");
-  const menuResetPos = document.getElementById("menuResetPos");
   const menuAuthSetup = document.getElementById("menuAuthSetup");
   const menuHelp = document.getElementById("menuHelp");
   const menuExit = document.getElementById("menuExit");
@@ -78,7 +78,9 @@
   const tasksSideMount = document.getElementById("tasksSideMount");
   const sideDragArea = document.getElementById("sideDragArea");
   const tasksViewRoot = document.getElementById("tasksViewRoot");
+  const calWeekdays = document.getElementById("calWeekdays");
   const calGrid = document.getElementById("calGrid");
+  let gridMode = "auto";
 
   // Shared Tasks View DOM
   const tAddBtn = document.getElementById("tAddBtn");
@@ -136,8 +138,10 @@
   const snackText = document.getElementById("snackText");
   const snackUndo = document.getElementById("snackUndo");
   const gTip = document.getElementById("gTip");
+  const resizeLeft = document.getElementById("resizeLeft");
   const resizeRight = document.getElementById("resizeRight");
   const resizeBottom = document.getElementById("resizeBottom");
+  const resizeCornerBL = document.getElementById("resizeCornerBL");
   const resizeCorner = document.getElementById("resizeCorner");
 
   // Material 3 Tooltip
@@ -323,9 +327,16 @@
     menuLang.textContent = en ? "언어: 한국어" : "Language: English";
     menuTopMostLabel.textContent = en ? "Always on Top" : "항상 위에 고정";
     if (menuAutoStartLabel) menuAutoStartLabel.textContent = en ? "Start with Windows" : "Windows 시작 시 자동 실행";
+    if (menuGridModeLabel) menuGridModeLabel.textContent = en ? "Grid" : "달력 표시";
+    if (menuGridBtns && menuGridBtns.length) {
+      const lbls = en ? { only: "Month", auto: "Auto", fixed6: "6 Wks" } : { only: "월말만", auto: "5~6줄", fixed6: "6주" };
+      menuGridBtns.forEach(function (b) {
+        const k = b.getAttribute("data-grid");
+        if (lbls[k]) b.textContent = lbls[k];
+        b.classList.toggle("active", k === gridMode);
+      });
+    }
     menuSquareSize.textContent = en ? "Square Size (468×468)" : "정사각형 크기 (468×468)";
-    menuSnapOrig.textContent = en ? "Default Corner (1380, 0)" : "기존 위치로 (1380, 0)";
-    menuResetPos.textContent = en ? "Reset Position" : "기본 위치로";
     if (menuAuthSetup) menuAuthSetup.textContent = en ? "Google Account Setup..." : "Google 계정 연결...";
     menuHelp.textContent = en ? "Help" : "도움말";
     renderAuthOverlay();
@@ -1217,9 +1228,18 @@
   // Render Calendar Grid (includes due-dated Google Tasks chips)
   function renderCalendar() {
     monthTitle.textContent = isEn() ? (MONTHS_LONG_EN[viewMonth] + " " + viewYear) : (viewYear + "년 " + (viewMonth + 1) + "월");
+    if (calWeekdays) {
+      let wdHtml = "";
+      for (let wc = 0; wc < 7; wc++) {
+        const cls = "wd-cell" + (wc === 0 ? " sun" : (wc === 6 ? " sat" : ""));
+        wdHtml += '<div class="' + cls + '">' + weekdayName(wc) + '</div>';
+      }
+      calWeekdays.innerHTML = wdHtml;
+    }
     const firstDow = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
     const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
-    const nRows = Math.ceil((firstDow + daysInMonth) / 7);
+    const naturalRows = Math.ceil((firstDow + daysInMonth) / 7);
+    const nRows = (gridMode === "fixed6") ? 6 : naturalRows;
     calGrid.style.setProperty("--rows", String(nRows));
     calGrid.classList.toggle("rows-6", nRows >= 6);
 
@@ -1284,18 +1304,17 @@
       const dayTasks = tasksByDay[dk] || [];
 
       const cell = document.createElement("div");
+      const hideOutCell = (gridMode === "only" && !inMonth);
       cell.className = "day-cell"
         + (inMonth ? "" : " out-month")
+        + (hideOutCell ? " empty-out" : "")
         + (colIdx !== 6 ? " has-right" : "")
         + (rowIdx < nRows - 1 ? " has-bottom" : "");
-      cell.dataset.date = iso;
-
-      if (rowIdx === 0) {
-        const wd = document.createElement("div");
-        wd.className = "wd-label";
-        wd.textContent = weekdayName(colIdx);
-        cell.appendChild(wd);
+      if (hideOutCell) {
+        frag.appendChild(cell);
+        continue;
       }
+      cell.dataset.date = iso;
 
       const numWrap = document.createElement("div");
       numWrap.className = "day-num-wrap";
@@ -1332,10 +1351,9 @@
       dayTasks.forEach(function (tk) { combined.push({ type: "task", data: tk }); });
 
       const isSix = (nRows >= 6);
-      const slotH = isSix ? 17 : 21;
-      const baseHdr = isSix ? 23 : 31;
-      const wdHdr = isSix ? 14 : 17;
-      const headerUsed = baseHdr + (rowIdx === 0 ? wdHdr : 0) + (holList.length + bdayList.length) * slotH;
+      const slotH = isSix ? 19 : 21;
+      const baseHdr = isSix ? 25 : 30;
+      const headerUsed = baseHdr + (holList.length + bdayList.length) * slotH;
       const maxSlots = Math.max(0, Math.floor((cellH - headerUsed - 2) / slotH));
       const showCount = combined.length > maxSlots ? Math.max(0, maxSlots - 1) : combined.length;
 
@@ -1941,8 +1959,19 @@
   });
   menuTopMost.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "toggleTopMost" }); });
   if (menuAutoStart) menuAutoStart.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "toggleAutoStart" }); });
+  if (menuGridBtns && menuGridBtns.length) {
+    menuGridBtns.forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const m = btn.getAttribute("data-grid") || "auto";
+        gridMode = m;
+        menuGridBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-grid") === m); });
+        renderCalendar();
+        postHost({ type: "setGridMode", mode: m });
+      });
+    });
+  }
   menuSquareSize.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "squareSize" }); });
-  menuSnapOrig.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "snapOriginalPos" }); });
   function renderAuthOverlay() {
     if (!authOverlay) return;
     const en = isEn();
@@ -2044,7 +2073,6 @@
     authOverlay.classList.add("hidden");
   }
 
-  menuResetPos.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "resetPos" }); });
   if (menuAuthSetup) menuAuthSetup.addEventListener("click", function () { openAuthOverlay(true); });
   menuHelp.addEventListener("click", openHelpPopover);
   menuExit.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "exit" }); });
@@ -2166,8 +2194,10 @@
   });
 
   dragArea.addEventListener("mousedown", function (e) { if (e.button === 0) postHost({ type: "drag" }); });
+  if (resizeLeft) resizeLeft.addEventListener("mousedown", function (e) { if (e.button === 0) postHost({ type: "resize", edge: "left" }); });
   resizeRight.addEventListener("mousedown", function (e) { if (e.button === 0) postHost({ type: "resize", edge: "right" }); });
   resizeBottom.addEventListener("mousedown", function (e) { if (e.button === 0) postHost({ type: "resize", edge: "bottom" }); });
+  if (resizeCornerBL) resizeCornerBL.addEventListener("mousedown", function (e) { if (e.button === 0) postHost({ type: "resize", edge: "bl" }); });
   resizeCorner.addEventListener("mousedown", function (e) { if (e.button === 0) postHost({ type: "resize", edge: "br" }); });
 
   if (typeof ResizeObserver !== "undefined") {
@@ -2184,6 +2214,9 @@
     if (msg.config) {
       if (typeof msg.config.topMost === "boolean") menuTopMostCheck.textContent = msg.config.topMost ? "✓" : "";
       if (typeof msg.config.autoStart === "boolean" && menuAutoStartCheck) menuAutoStartCheck.textContent = msg.config.autoStart ? "✓" : "";
+      if (msg.config.gridMode === "only" || msg.config.gridMode === "fixed6" || msg.config.gridMode === "auto") {
+        gridMode = msg.config.gridMode;
+      }
       if (msg.config.layoutMode === "A" || msg.config.layoutMode === "B") layoutMode = msg.config.layoutMode;
       if (msg.config.activeTab === "calendar" || msg.config.activeTab === "tasks") activeTab = msg.config.activeTab;
       if (typeof msg.config.sideOpen === "boolean") sideOpen = msg.config.sideOpen;
@@ -2260,6 +2293,24 @@
   window.addEventListener("focus", function () {
     requestCalRefresh(true, 10000);
     requestTasksSilentRefresh(10000);
+  });
+
+  let resizeRenderTimer = null;
+  window.addEventListener("resize", function () {
+    if (animLock) return;
+    const iw = window.innerWidth || 0;
+    if (iw >= sidePanelWidth + 360) {
+      const nextCompact = iw - sidePanelWidth;
+      if (nextCompact !== compactWidth) {
+        compactWidth = nextCompact;
+        syncShellMetrics(compactWidth, sidePanelWidth, anchorRight);
+      }
+    }
+    if (resizeRenderTimer) clearTimeout(resizeRenderTimer);
+    resizeRenderTimer = setTimeout(function () {
+      resizeRenderTimer = null;
+      if (layoutMode === "B" || activeTab === "calendar") renderCalendar();
+    }, 40);
   });
 
   if (wv) {

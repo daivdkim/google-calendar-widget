@@ -63,6 +63,8 @@ namespace GoogleCalendarWidget
 
         private System.Windows.Forms.Timer _rgnFallbackTimer;
         private int _animSeq = 0;
+        private bool _rgnClipped = false;
+        private Rectangle _lastRgnRect = Rectangle.Empty;
 
         private int GetSideW()
         {
@@ -101,14 +103,25 @@ namespace GoogleCalendarWidget
             if (!this.IsHandleCreated || this.IsDisposed) return;
             if (!clippedToCompact)
             {
-                SetWindowRgn(this.Handle, IntPtr.Zero, false);
+                if (_rgnClipped || _lastRgnRect != Rectangle.Empty)
+                {
+                    SetWindowRgn(this.Handle, IntPtr.Zero, false);
+                    _rgnClipped = false;
+                    _lastRgnRect = Rectangle.Empty;
+                }
                 return;
             }
             int sideW = GetSideW();
             int rx1 = _anchorRight ? sideW : 0;
             int rx2 = _anchorRight ? this.Width : Math.Max(100, this.Width - sideW);
-            IntPtr rgn = CreateRectRgn(rx1, 0, rx2, this.Height);
+            int rw = Math.Max(1, rx2 - rx1);
+            int rh = Math.Max(1, this.Height);
+            Rectangle target = new Rectangle(rx1, 0, rw, rh);
+            if (_rgnClipped && _lastRgnRect == target) return;
+            IntPtr rgn = CreateRectRgn(target.Left, target.Top, target.Right, target.Bottom);
             SetWindowRgn(this.Handle, rgn, false);
+            _rgnClipped = true;
+            _lastRgnRect = target;
         }
 
         private const string PUBLIC_HOLIDAY_ICS_URL = "https://calendar.google.com/calendar/ical/ko.south_korea%23holiday%40group.v.calendar.google.com/public/basic.ics";
@@ -350,6 +363,7 @@ namespace GoogleCalendarWidget
                 int newW = Math.Max(360, this.Width - sideW);
                 cfg.w = newW;
                 cfg.x = this.Left + VisualInsetLeft;
+                if (!_isExpanded) ApplyWindowRegion(true);
             }
         }
 
@@ -503,6 +517,11 @@ namespace GoogleCalendarWidget
                 else if (type == "toggleAutoStart")
                 {
                     _app.SetAutoStart(!_app.IsAutoStartEnabled());
+                }
+                else if (type == "setGridMode")
+                {
+                    string gm = msg.ContainsKey("mode") ? Convert.ToString(msg["mode"]) : "auto";
+                    _app.SetCalendarGridMode(gm);
                 }
                 else if (type == "squareSize")
                 {
@@ -1138,6 +1157,7 @@ namespace GoogleCalendarWidget
                 Dictionary<string, object> cfg = new Dictionary<string, object>();
                 cfg["topMost"] = _app.Config.calendar.topMost;
                 cfg["autoStart"] = _app.IsAutoStartEnabled();
+                cfg["gridMode"] = _app.Config.calendar.gridMode;
                 cfg["lang"] = _app.Config.lang;
                 cfg["layoutMode"] = _app.Config.calendar.layoutMode;
                 cfg["activeTab"] = _app.Config.calendar.activeTab;

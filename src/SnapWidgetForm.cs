@@ -20,8 +20,10 @@ namespace GoogleCalendarWidget
         protected const int SWP_NOMOVE = 0x0002;
         protected const int SNAP_DIST = 10;
         protected const int HTCAPTION = 2;
+        protected const int HTLEFT = 10;
         protected const int HTRIGHT = 11;
         protected const int HTBOTTOM = 15;
+        protected const int HTBOTTOMLEFT = 16;
         protected const int HTBOTTOMRIGHT = 17;
         protected const int WS_EX_TOOLWINDOW = 0x00000080;
 
@@ -311,7 +313,9 @@ namespace GoogleCalendarWidget
         protected void BeginNativeResize(string edge)
         {
             int ht = HTBOTTOM;
-            if (edge == "right") ht = HTRIGHT;
+            if (edge == "left") ht = HTLEFT;
+            else if (edge == "right") ht = HTRIGHT;
+            else if (edge == "bl") ht = HTBOTTOMLEFT;
             else if (edge == "br") ht = HTBOTTOMRIGHT;
             Point cur = Control.MousePosition;
             IntPtr lp = (IntPtr)(int)((cur.Y << 16) | (cur.X & 0xFFFF));
@@ -330,7 +334,7 @@ namespace GoogleCalendarWidget
         private void SnapWindowPos(ref WINDOWPOS wp)
         {
             bool moving = (_dragHitTest == HTCAPTION) && (wp.flags & SWP_NOMOVE) == 0;
-            bool sizing = (_dragHitTest == HTRIGHT || _dragHitTest == HTBOTTOM || _dragHitTest == HTBOTTOMRIGHT) && (wp.flags & SWP_NOSIZE) == 0;
+            bool sizing = (_dragHitTest == HTLEFT || _dragHitTest == HTRIGHT || _dragHitTest == HTBOTTOM || _dragHitTest == HTBOTTOMLEFT || _dragHitTest == HTBOTTOMRIGHT) && (wp.flags & SWP_NOSIZE) == 0;
             bool bypass = (Control.ModifierKeys & (Keys.Control | Keys.Shift)) != 0;
             List<Rectangle> siblings = _snapSiblings ?? GetSiblingRects();
 
@@ -421,13 +425,24 @@ namespace GoogleCalendarWidget
             {
                 int minW = this.MinimumSize.Width;
                 int minH = this.MinimumSize.Height;
-                bool sizeX = (_dragHitTest == HTRIGHT || _dragHitTest == HTBOTTOMRIGHT);
-                bool sizeY = (_dragHitTest == HTBOTTOM || _dragHitTest == HTBOTTOMRIGHT);
+                bool sizeLeft = (_dragHitTest == HTLEFT || _dragHitTest == HTBOTTOMLEFT);
+                bool sizeRight = (_dragHitTest == HTRIGHT || _dragHitTest == HTBOTTOMRIGHT);
+                bool sizeY = (_dragHitTest == HTBOTTOM || _dragHitTest == HTBOTTOMRIGHT || _dragHitTest == HTBOTTOMLEFT);
+                int rightEdge = _dragStartValid ? _dragStartBounds.Right : (wp.x + wp.cx);
 
                 if (_dragStartValid)
                 {
                     Point cur = Control.MousePosition;
-                    if (sizeX) wp.cx = Math.Max(minW, _dragStartBounds.Width + (cur.X - _dragStartMouse.X));
+                    if (sizeLeft)
+                    {
+                        int newCx = Math.Max(minW, _dragStartBounds.Width - (cur.X - _dragStartMouse.X));
+                        wp.cx = newCx;
+                        wp.x = rightEdge - newCx;
+                    }
+                    else if (sizeRight)
+                    {
+                        wp.cx = Math.Max(minW, _dragStartBounds.Width + (cur.X - _dragStartMouse.X));
+                    }
                     if (sizeY) wp.cy = Math.Max(minH, _dragStartBounds.Height + (cur.Y - _dragStartMouse.Y));
                 }
                 if (bypass) return;
@@ -439,7 +454,31 @@ namespace GoogleCalendarWidget
                 int bottom = wp.y + wp.cy;
                 Rectangle wa = Screen.FromRectangle(new Rectangle(visX, wp.y, Math.Max(1, right - visX), Math.Max(1, wp.cy))).WorkingArea;
 
-                if (sizeX)
+                if (sizeLeft)
+                {
+                    int dx = 0;
+                    bool hasX = false;
+                    TrySnap(wa.Left - visX, ref dx, ref hasX);
+                    for (int i = 0; i < siblings.Count; i++)
+                    {
+                        Rectangle o = siblings[i];
+                        if (wp.y < o.Bottom && bottom > o.Top)
+                        {
+                            TrySnap(o.Right - visX, ref dx, ref hasX);
+                        }
+                        if (wp.y <= o.Bottom && bottom >= o.Top)
+                        {
+                            TrySnap(o.Left - visX, ref dx, ref hasX);
+                        }
+                    }
+                    if (hasX && wp.cx - dx >= minW)
+                    {
+                        wp.x += dx;
+                        wp.cx -= dx;
+                        visX = wp.x + insL;
+                    }
+                }
+                else if (sizeRight)
                 {
                     int dx = 0;
                     bool hasX = false;
@@ -532,6 +571,11 @@ namespace GoogleCalendarWidget
                 int visLeft = VisualInsetLeft;
                 int visRight = this.ClientSize.Width - VisualInsetRight;
                 if (pt.X < visLeft || pt.X > visRight) return;
+                if (pt.X <= visLeft + 14 && pt.Y >= this.ClientSize.Height - 14)
+                {
+                    m.Result = (IntPtr)HTBOTTOMLEFT;
+                    return;
+                }
                 if (pt.X >= visRight - 14 && pt.Y >= this.ClientSize.Height - 14)
                 {
                     m.Result = (IntPtr)HTBOTTOMRIGHT;
@@ -540,6 +584,11 @@ namespace GoogleCalendarWidget
                 if (pt.Y >= this.ClientSize.Height - 10)
                 {
                     m.Result = (IntPtr)HTBOTTOM;
+                    return;
+                }
+                if (pt.X <= visLeft + 6)
+                {
+                    m.Result = (IntPtr)HTLEFT;
                     return;
                 }
                 if (pt.X >= visRight - 6)
