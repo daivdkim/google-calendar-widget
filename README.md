@@ -17,7 +17,7 @@ A fast, minimal desktop widget that brings **Google Calendar** and **Google Task
 
 **Requirements**
 - Windows 10 or Windows 11 (x64)
-- Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most Windows 10 PCs)
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (preinstalled on Windows 11 and most Windows 10 PCs)
 - .NET Framework 4.x (built into Windows)
 
 Download the latest release archive from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases), extract it to a permanent folder, and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
@@ -48,11 +48,31 @@ GoogleCalendarWidget/
         └── token.json           # OAuth token JSON with access_token / refresh_token
 ```
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **Google Calendar API** and **Google Tasks API**.
-2. Configure the OAuth consent screen (External, add your Google account as a test user).
-3. Create **Desktop app** OAuth 2.0 client credentials and save the downloaded JSON as `data\calendar\client_secret.json` and `data\tasks\credentials.json`.
-4. In Google Calendar web settings → select your calendar → **Integrate calendar**, copy the **Secret address in iCal format**, and save it as a single line in `data\calendar\ical_url.txt`.
+#### Step 1 — Create a Google Cloud Project
+- Open **[Create a new project](https://console.cloud.google.com/projectcreate)** in Google Cloud Console, name it (e.g. `calendar-widget`), and click **Create**.
 
+#### Step 2 — Enable Required APIs
+Make sure your new project is selected at the top bar, then enable both APIs:
+- **[Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)** → click **Enable**
+- **[Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com)** → click **Enable**
+
+#### Step 3 — Configure OAuth Consent Screen
+- Open **[OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent)**.
+- Choose **External**, fill in an app name and your email address, and add your Google account under **Test users**.
+
+#### Step 4 — Create Desktop OAuth Credentials
+- Open **[Create OAuth client ID](https://console.cloud.google.com/apis/credentials/oauthclient)** (or **[Credentials](https://console.cloud.google.com/apis/credentials)** → **+ Create Credentials → OAuth client ID**).
+- Select Application type: **Desktop app**, click **Create**, and download the JSON file.
+- Save a copy of that JSON file to both paths:
+  - `data\calendar\client_secret.json`
+  - `data\tasks\credentials.json`
+
+#### Step 5 — Copy Your Private iCal URL
+- Open **[Google Calendar Settings](https://calendar.google.com/calendar/u/0/r/settings)**.
+- In the left sidebar under **Settings for my calendars**, select your calendar → **Integrate calendar**.
+- Copy **Secret address in iCal format** and paste it as a single line into `data\calendar\ical_url.txt`.
+
+> **Security:** Never share your secret iCal URL, OAuth JSON files, or tokens publicly.  
 > **Note:** `v1.0.0` does not yet include an interactive first-run OAuth browser sign-in wizard; a unified single-OAuth onboarding flow is planned for a future minor release (see [CHANGELOG.md](CHANGELOG.md)).
 
 ## Developing

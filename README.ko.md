@@ -17,7 +17,7 @@ Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 
 
 **요구 사항**
 - Windows 10 또는 Windows 11 (x64)
-- Microsoft Edge WebView2 Runtime (Windows 11 및 대부분의 Windows 10에 기본 설치)
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (Windows 11 및 대부분의 Windows 10에 기본 설치)
 - .NET Framework 4.x (Windows 기본 내장)
 
 [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 `.zip`을 내려받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
@@ -48,11 +48,31 @@ GoogleCalendarWidget/
         └── token.json           # access_token / refresh_token이 담긴 OAuth 토큰 JSON
 ```
 
-1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 **Google Calendar API**와 **Google Tasks API**를 사용 설정합니다.
-2. OAuth 동의 화면을 구성하고 본인 계정을 테스트 사용자로 추가합니다.
-3. **데스크톱 앱** 유형의 OAuth 2.0 클라이언트 키를 발급해 `data\calendar\client_secret.json` 및 `data\tasks\credentials.json`에 저장합니다.
-4. 구글 캘린더 웹 설정 → 캘린더 선택 → **캘린더 통합**에서 **iCal 형식의 비공개 주소**를 복사해 `data\calendar\ical_url.txt`에 한 줄로 저장합니다.
+#### 1단계 — Google Cloud 프로젝트 만들기
+- **[새 프로젝트 만들기](https://console.cloud.google.com/projectcreate)** 페이지를 열고 이름(예: `calendar-widget`)을 입력한 뒤 **만들기**를 클릭합니다.
 
+#### 2단계 — 필수 API 사용 설정
+상단 바에서 방금 만든 프로젝트가 선택돼 있는지 확인한 뒤, 두 API를 각각 활성화합니다.
+- **[Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)** → **사용** 클릭
+- **[Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com)** → **사용** 클릭
+
+#### 3단계 — OAuth 동의 화면 설정
+- **[OAuth 동의 화면](https://console.cloud.google.com/apis/credentials/consent)** 페이지를 엽니다.
+- **외부(External)**를 선택하고 앱 이름·이메일을 입력한 뒤, **테스트 사용자**에 본인 구글 계정을 추가합니다.
+
+#### 4단계 — 데스크톱 OAuth 클라이언트 키 발급
+- **[OAuth 클라이언트 ID 만들기](https://console.cloud.google.com/apis/credentials/oauthclient)** (또는 **[사용자 인증 정보](https://console.cloud.google.com/apis/credentials)** → **+ 사용자 인증 정보 만들기 → OAuth 클라이언트 ID**)를 엽니다.
+- 애플리케이션 유형에서 **데스크톱 앱**을 선택해 생성한 뒤 JSON 파일을 내려받습니다.
+- 내려받은 JSON 파일을 아래 두 경로에 각각 복사해 저장합니다.
+  - `data\calendar\client_secret.json`
+  - `data\tasks\credentials.json`
+
+#### 5단계 — 비공개 iCal 주소 복사
+- **[Google 캘린더 설정](https://calendar.google.com/calendar/u/0/r/settings)** 페이지를 엽니다.
+- 왼쪽 메뉴 **내 캘린더의 설정**에서 본인 캘린더 선택 → **캘린더 통합**으로 이동합니다.
+- **iCal 형식의 비공개 주소**를 복사해 `data\calendar\ical_url.txt` 파일에 한 줄로 저장합니다.
+
+> **보안 주의:** 비공개 iCal 주소, OAuth JSON 파일, 토큰은 절대 외부에 공유하지 마세요.  
 > **안내:** `v1.0.0`에는 브라우저 기반 최초 실행 로그인 마법사가 아직 포함되어 있지 않으며, 추후 마이너 업데이트에서 단일 OAuth 통합 및 설정 UI를 추가할 예정입니다([CHANGELOG.md](CHANGELOG.md) 참고).
 
 ## 개발 환경 (Developing)
