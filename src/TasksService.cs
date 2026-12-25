@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -17,6 +18,7 @@ namespace GoogleCalendarWidget
         private readonly string _dataDir;
         private readonly string _credPath;
         private readonly string _tokenPath;
+        private readonly string _tokenDatPath;
         private readonly string _cachePath;
 
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
@@ -53,6 +55,7 @@ namespace GoogleCalendarWidget
             Directory.CreateDirectory(_dataDir);
             _credPath = Path.Combine(_dataDir, "credentials.json");
             _tokenPath = Path.Combine(_dataDir, "token.json");
+            _tokenDatPath = Path.Combine(_dataDir, "token.dat");
             _cachePath = Path.Combine(_dataDir, "tasks_cache.json");
         }
 
@@ -83,6 +86,18 @@ namespace GoogleCalendarWidget
 
         public void RefreshNow()
         {
+            EnqueueOp("refresh");
+        }
+
+        public void ResetAuthAndRefresh()
+        {
+            lock (_authLock)
+            {
+                _authLoaded = false;
+                _accessToken = "";
+                _expiresAtUtc = DateTime.MinValue;
+            }
+            _lastAutoRefreshUtc = DateTime.MinValue;
             EnqueueOp("refresh");
         }
 
@@ -166,13 +181,26 @@ namespace GoogleCalendarWidget
             return res;
         }
 
+        private void SaveTokenEncrypted(Dictionary<string, object> tokObj)
+        {
+            string raw = _json.Serialize(tokObj);
+            byte[] plain = Encoding.UTF8.GetBytes(raw);
+            byte[] enc = ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser);
+            Directory.CreateDirectory(_dataDir);
+            File.WriteAllBytes(_tokenDatPath, enc);
+            if (File.Exists(_tokenPath))
+            {
+                try { File.Delete(_tokenPath); } catch { }
+            }
+        }
+
         private void EnsureAuthLoaded()
         {
             lock (_authLock)
             {
                 if (_authLoaded) return;
                 if (!File.Exists(_credPath)) throw new FileNotFoundException("credentials.json 없음");
-                if (!File.Exists(_tokenPath)) throw new FileNotFoundException("token.json 없음");
+                if (!File.Exists(_tokenDatPath) && !File.Exists(_tokenPath)) throw new FileNotFoundException("token.dat 없음");
 
                 string credRaw = File.ReadAllText(_credPath, Encoding.UTF8);
                 Dictionary<string, object> credObj = _json.Deserialize<Dictionary<string, object>>(credRaw);
@@ -187,9 +215,29 @@ namespace GoogleCalendarWidget
                 _clientId = DictStr(client, "client_id");
                 _clientSecret = DictStr(client, "client_secret");
 
-                string tokRaw = File.ReadAllText(_tokenPath, Encoding.UTF8);
-                Dictionary<string, object> tokObj = _json.Deserialize<Dictionary<string, object>>(tokRaw);
-                if (tokObj == null) throw new InvalidOperationException("token.json 형식 오류");
+                Dictionary<string, object> tokObj = null;
+                if (File.Exists(_tokenDatPath))
+                {
+                    byte[] enc = File.ReadAllBytes(_tokenDatPath);
+                    byte[] plain = ProtectedData.Unprotect(enc, null, DataProtectionScope.CurrentUser);
+                    string tokRaw = Encoding.UTF8.GetString(plain);
+                    tokObj = _json.Deserialize<Dictionary<string, object>>(tokRaw);
+                    if (File.Exists(_tokenPath))
+                    {
+                        try { File.Delete(_tokenPath); } catch { }
+                    }
+                }
+                else
+                {
+                    string tokRaw = File.ReadAllText(_tokenPath, Encoding.UTF8);
+                    tokObj = _json.Deserialize<Dictionary<string, object>>(tokRaw);
+                    if (tokObj != null)
+                    {
+                        SaveTokenEncrypted(tokObj);
+                        _app.Log("tasks", "token_migrated_dpapi");
+                    }
+                }
+                if (tokObj == null) throw new InvalidOperationException("token.dat 형식 오류");
 
                 _accessToken = DictStr(tokObj, "access_token");
                 _refreshToken = DictStr(tokObj, "refresh_token");
@@ -205,6 +253,10 @@ namespace GoogleCalendarWidget
 
         private string GetAccessToken()
         {
+            if (_app.Auth != null && _app.Auth.HasUnifiedToken)
+            {
+                return _app.Auth.GetAccessToken();
+            }
             lock (_authLock)
             {
                 EnsureAuthLoaded();
@@ -260,7 +312,7 @@ namespace GoogleCalendarWidget
                 save["access_token"] = _accessToken;
                 save["token_type"] = "Bearer";
                 save["expires_at"] = DateTime.Now.AddSeconds(expiresIn).ToString("o");
-                File.WriteAllText(_tokenPath, _json.Serialize(save), new UTF8Encoding(false));
+                SaveTokenEncrypted(save);
 
                 return _accessToken;
             }

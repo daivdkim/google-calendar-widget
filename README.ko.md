@@ -23,30 +23,26 @@ Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 
 [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 `.zip`을 내려받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
 
 ```shell
-# GoogleCalendarWidget-v1.0.0-win-x64.zip 압축 해제 후:
+# GoogleCalendarWidget-v1.1.0-win-x64.zip 압축 해제 후:
 launch.cmd
 ```
 
 실행하면 작업 표시줄 트레이 아이콘과 함께 바탕화면에 위젯이 표시됩니다. 코드 서명이 없는 오픈소스 빌드이므로 첫 실행 시 Windows SmartScreen 경고가 뜰 수 있으며, 공식 릴리스를 받았다면 **추가 정보 → 실행**을 누르면 됩니다.
 
-Windows 시작 시 자동 실행하려면 `bin\GoogleCalendarWidget.exe`의 바로가기를 아래 경로에 넣으세요.  
-`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`
+Windows 시작 시 자동 실행하려면 위젯 **`⋮`** 메뉴 또는 트레이 아이콘 우클릭 메뉴에서 **`Windows 시작 시 자동 실행`**을 켜기만 하면 됩니다.
 
 ### 초기 설정 (Initial Configuration)
 
-모든 인증 키와 토큰은 로컬 `data\` 폴더에만 저장되며 Git 및 릴리스 압축파일에서 완전히 제외됩니다.
+모든 인증 키와 토큰은 로컬 `data\` 폴더에만 저장되며 Git 및 릴리스 압축파일에서 완전히 제외됩니다. 모든 저장 토큰은 **Windows DPAPI (`CurrentUser`)**로 암호화되어 평문 토큰 파일이 남지 않습니다.
 
 ```text
 GoogleCalendarWidget/
 └── data/
-    ├── calendar/
-    │   ├── client_secret.json   # Google Cloud OAuth 2.0 데스크톱 키 (Calendar API)
-    │   ├── token.dat            # DPAPI로 암호화된 Calendar 토큰
-    │   └── ical_url.txt         # Google 캘린더 설정의 비공개 iCal 주소
-    └── tasks/
-        ├── credentials.json     # Google Cloud OAuth 2.0 데스크톱 키 (Tasks API)
-        └── token.json           # access_token / refresh_token이 담긴 OAuth 토큰 JSON
+    ├── oauth_client.json        # 통합 OAuth 2.0 데스크톱 키 (Calendar + Tasks)
+    └── oauth_token.dat          # DPAPI로 암호화된 통합 토큰 (로그인 시 자동 생성)
 ```
+
+> 기존 개별 경로(`data\calendar\token.dat`, `data\tasks\token.dat`)도 폴백으로 지원되며, 예전 평문 `data\tasks\token.json` 파일이 남아 있으면 실행 시 자동으로 DPAPI 암호화(`data\tasks\token.dat`)로 전환하고 평문 파일은 삭제됩니다.
 
 #### 1단계 — Google Cloud 프로젝트 만들기
 - **[새 프로젝트 만들기](https://console.cloud.google.com/projectcreate)** 페이지를 열고 이름(예: `calendar-widget`)을 입력한 뒤 **만들기**를 클릭합니다.
@@ -56,24 +52,22 @@ GoogleCalendarWidget/
 - **[Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)** → **사용** 클릭
 - **[Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com)** → **사용** 클릭
 
-#### 3단계 — OAuth 동의 화면 설정
+#### 3단계 — OAuth 동의 화면 설정 및 **프로덕션 전환 (중요!)**
 - **[OAuth 동의 화면](https://console.cloud.google.com/apis/credentials/consent)** 페이지를 엽니다.
-- **외부(External)**를 선택하고 앱 이름·이메일을 입력한 뒤, **테스트 사용자**에 본인 구글 계정을 추가합니다.
+- **외부(External)**를 선택하고 앱 이름·이메일을 입력해 저장합니다.
+- 게시 상태를 반드시 **앱 게시(Publish app)**로 눌러 **`프로덕션(In production)`**으로 바꿔주세요.
+  - **이유:** **테스트(Testing)** 상태로 두면 Google 정책상 **7일마다 로그인이 풀립니다.**
+  - 본인 PC에서만 쓰는 경우 구글 앱 검수를 제출할 필요가 없으며, 로그인할 때 경고 화면이 뜨면 **고급 → `<앱 이름>`(으)로 이동(안전하지 않음)**을 한 번만 누르면 됩니다.
 
 #### 4단계 — 데스크톱 OAuth 클라이언트 키 발급
 - **[OAuth 클라이언트 ID 만들기](https://console.cloud.google.com/apis/credentials/oauthclient)** (또는 **[사용자 인증 정보](https://console.cloud.google.com/apis/credentials)** → **+ 사용자 인증 정보 만들기 → OAuth 클라이언트 ID**)를 엽니다.
 - 애플리케이션 유형에서 **데스크톱 앱**을 선택해 생성한 뒤 JSON 파일을 내려받습니다.
-- 내려받은 JSON 파일을 아래 두 경로에 각각 복사해 저장합니다.
-  - `data\calendar\client_secret.json`
-  - `data\tasks\credentials.json`
 
-#### 5단계 — 비공개 iCal 주소 복사
-- **[Google 캘린더 설정](https://calendar.google.com/calendar/u/0/r/settings)** 페이지를 엽니다.
-- 왼쪽 메뉴 **내 캘린더의 설정**에서 본인 캘린더 선택 → **캘린더 통합**으로 이동합니다.
-- **iCal 형식의 비공개 주소**를 복사해 `data\calendar\ical_url.txt` 파일에 한 줄로 저장합니다.
+#### 5단계 — 위젯 안에서 1클릭 로그인
+- 위젯을 실행하고 **`⋮` → Google 계정 연결...**을 엽니다(처음 실행 시 자동으로 열림).
+- 내려받은 JSON 파일을 선택한 뒤 **Google 계정으로 로그인**을 누르면 캘린더·할 일·생일이 자동 연동됩니다(통합 OAuth 사용 시 `ical_url.txt` 불필요).
 
-> **보안 주의:** 비공개 iCal 주소, OAuth JSON 파일, 토큰은 절대 외부에 공유하지 마세요.  
-> **안내:** `v1.0.0`에는 브라우저 기반 최초 실행 로그인 마법사가 아직 포함되어 있지 않으며, 추후 마이너 업데이트에서 단일 OAuth 통합 및 설정 UI를 추가할 예정입니다([CHANGELOG.md](CHANGELOG.md) 참고).
+> **보안 주의:** OAuth JSON 파일, 암호화된 `*.dat` 토큰, 비공개 iCal 주소는 절대 외부에 공유하지 마세요.
 
 ## 개발 환경 (Developing)
 
@@ -125,7 +119,7 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 - **빠른 일정/할 일 등록 · 완료(실행 취소 스낵바) · 삭제**
 - **한/영 실시간 전환** 및 언어별 공휴일 피드 연동
 - **Google 연락처 생일 표시** (읽기 전용)
-- **트레이 메뉴 제어**: 표시/숨김, 레이아웃 모드, 항상 위, 언어 전환, 종료
+- **트레이 · 메뉴 제어**: 표시/숨김, 레이아웃 모드, 항상 위, **Windows 시작 시 자동 실행**, 언어 전환, Google 계정 연결, 종료
 - **로컬 전용**: 텔레메트리 및 중계 서버 없음
 
 ## 설정 (Configuration)

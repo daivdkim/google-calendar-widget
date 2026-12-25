@@ -19,6 +19,7 @@ if not exist "%ROOT%bin\app.ico" copy /Y "%ROOT%assets\app.ico" "%ROOT%bin\app.i
   /r:"%ROOT%bin\Microsoft.Web.WebView2.Core.dll" ^
   /r:"%ROOT%bin\Microsoft.Web.WebView2.WinForms.dll" ^
   "%ROOT%src\AssemblyInfo.cs" ^
+  "%ROOT%src\GoogleAuthService.cs" ^
   "%ROOT%src\Program.cs" ^
   "%ROOT%src\SnapWidgetForm.cs" ^
   "%ROOT%src\TasksService.cs" ^

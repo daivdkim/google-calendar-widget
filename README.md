@@ -23,30 +23,26 @@ A fast, minimal desktop widget that brings **Google Calendar** and **Google Task
 Download the latest release archive from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases), extract it to a permanent folder, and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
 
 ```shell
-# Extract GoogleCalendarWidget-v1.0.0-win-x64.zip to a folder of your choice, then:
+# Extract GoogleCalendarWidget-v1.1.0-win-x64.zip to a folder of your choice, then:
 launch.cmd
 ```
 
 On launch, a tray icon appears in the Windows notification area and the widget opens on your desktop. Because release builds are not code-signed, Windows SmartScreen may show a warning on first launch — click **More info → Run anyway** if you trust the downloaded release.
 
-To start automatically with Windows, create a shortcut to `bin\GoogleCalendarWidget.exe` inside:
-`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`
+To start automatically with Windows, toggle **Start with Windows** from either the in-widget **`⋮`** menu or the system tray icon menu.
 
 ### Initial Configuration
 
-All credentials and tokens stay strictly on your local disk under `data\` (which is excluded from Git and release zips). Create the following directory structure inside the app folder:
+All credentials and tokens stay strictly on your local disk under `data\` (excluded from Git and release zips). Every stored OAuth token is encrypted with **Windows DPAPI (`CurrentUser`)** so no plaintext token file is left on disk:
 
 ```text
 GoogleCalendarWidget/
 └── data/
-    ├── calendar/
-    │   ├── client_secret.json   # Google Cloud OAuth 2.0 Desktop client JSON (Calendar API)
-    │   ├── token.dat            # Existing DPAPI-encrypted refresh token payload
-    │   └── ical_url.txt         # Secret address in iCal format from Google Calendar settings
-    └── tasks/
-        ├── credentials.json     # Google Cloud OAuth 2.0 Desktop client JSON (Tasks API)
-        └── token.json           # OAuth token JSON with access_token / refresh_token
+    ├── oauth_client.json        # Unified OAuth 2.0 Desktop client JSON (Calendar + Tasks)
+    └── oauth_token.dat          # DPAPI-encrypted refresh/access token (auto-created on sign-in)
 ```
+
+> Legacy per-service paths (`data\calendar\token.dat`, `data\tasks\token.dat`) are still supported as a fallback; any old plaintext `data\tasks\token.json` is automatically migrated to DPAPI-encrypted `data\tasks\token.dat` and removed.
 
 #### Step 1 — Create a Google Cloud Project
 - Open **[Create a new project](https://console.cloud.google.com/projectcreate)** in Google Cloud Console, name it (e.g. `calendar-widget`), and click **Create**.
@@ -56,24 +52,22 @@ Make sure your new project is selected at the top bar, then enable both APIs:
 - **[Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)** → click **Enable**
 - **[Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com)** → click **Enable**
 
-#### Step 3 — Configure OAuth Consent Screen
+#### Step 3 — Configure OAuth Consent Screen & Switch to Production (Important!)
 - Open **[OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent)**.
-- Choose **External**, fill in an app name and your email address, and add your Google account under **Test users**.
+- Choose **External**, fill in an app name and your email address, and save.
+- **Change Publishing status to `In production` (click `Publish app`).**
+  - **Why:** Leaving it in **Testing** causes Google to expire your login **every 7 days**.
+  - For personal use, you do **not** need to submit for Google app verification — when signing in with your own Google account, click **Advanced → Go to `<your app>` (unsafe)** once.
 
 #### Step 4 — Create Desktop OAuth Credentials
 - Open **[Create OAuth client ID](https://console.cloud.google.com/apis/credentials/oauthclient)** (or **[Credentials](https://console.cloud.google.com/apis/credentials)** → **+ Create Credentials → OAuth client ID**).
 - Select Application type: **Desktop app**, click **Create**, and download the JSON file.
-- Save a copy of that JSON file to both paths:
-  - `data\calendar\client_secret.json`
-  - `data\tasks\credentials.json`
 
-#### Step 5 — Copy Your Private iCal URL
-- Open **[Google Calendar Settings](https://calendar.google.com/calendar/u/0/r/settings)**.
-- In the left sidebar under **Settings for my calendars**, select your calendar → **Integrate calendar**.
-- Copy **Secret address in iCal format** and paste it as a single line into `data\calendar\ical_url.txt`.
+#### Step 5 — Sign In Inside the Widget
+- Launch the widget and open **`⋮` → Google Account Setup...** (auto-opens on first run).
+- Select the downloaded JSON file, then click **Sign in with Google** to complete the single unified login (Calendar, Tasks, and Birthdays sync automatically — no `ical_url.txt` required).
 
-> **Security:** Never share your secret iCal URL, OAuth JSON files, or tokens publicly.  
-> **Note:** `v1.0.0` does not yet include an interactive first-run OAuth browser sign-in wizard; a unified single-OAuth onboarding flow is planned for a future minor release (see [CHANGELOG.md](CHANGELOG.md)).
+> **Security:** Never share your OAuth JSON files, encrypted `*.dat` tokens, or private iCal URL publicly.
 
 ## Developing
 
@@ -129,7 +123,7 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 - **Inline creation & quick task management**: add events/tasks from any date, toggle completion with undo snackbar, delete tasks
 - **Bilingual UI**: instant **English / Korean** switching with locale-appropriate public holiday feeds
 - **Google Contacts birthdays**: displayed automatically (read-only)
-- **System tray controls**: show/hide, switch layout mode, toggle always-on-top, change language, exit
+- **System tray & menu controls**: show/hide, switch layout mode, toggle always-on-top, **Start with Windows**, change language, Google Account Setup, exit
 - **Privacy-first**: zero telemetry, zero external backend servers — communicates only with Google APIs
 
 ## Configuration

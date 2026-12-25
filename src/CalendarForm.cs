@@ -500,6 +500,10 @@ namespace GoogleCalendarWidget
                     _app.SyncTrayChecks();
                     _app.Log("calendar", "toggle_topmost " + tm);
                 }
+                else if (type == "toggleAutoStart")
+                {
+                    _app.SetAutoStart(!_app.IsAutoStartEnabled());
+                }
                 else if (type == "squareSize")
                 {
                     ApplyBounds(this.Left + VisualInsetLeft, this.Top, 468, 468);
@@ -577,6 +581,36 @@ namespace GoogleCalendarWidget
                 {
                     string l = msg.ContainsKey("lang") ? Convert.ToString(msg["lang"]) : "ko";
                     _app.SetLanguage(l);
+                }
+                else if (type == "pickOAuthClient")
+                {
+                    HandlePickOAuthClient();
+                }
+                else if (type == "startOAuthLogin")
+                {
+                    HandleStartOAuthLogin();
+                }
+                else if (type == "cancelOAuthLogin")
+                {
+                    if (_app.Auth != null) _app.Auth.CancelLogin();
+                    PostAuthResult("cancel", true, "");
+                }
+                else if (type == "disconnectOAuth")
+                {
+                    if (_app.Auth != null) _app.Auth.Disconnect();
+                    if (_tasksService != null) _tasksService.ResetAuthAndRefresh();
+                    PostAuthResult("disconnect", true, "");
+                    PushStateSnapshot(true);
+                }
+                else if (type == "openExternalUrl")
+                {
+                    string url = msg.ContainsKey("url") ? Convert.ToString(msg["url"]) : "";
+                    if (!string.IsNullOrEmpty(url) &&
+                        (url.StartsWith("https://console.cloud.google.com/", StringComparison.OrdinalIgnoreCase)
+                         || url.StartsWith("https://github.com/daivdkim/google-calendar-widget", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        try { System.Diagnostics.Process.Start(url); } catch { }
+                    }
                 }
                 else if (type == "exit")
                 {
@@ -669,6 +703,10 @@ namespace GoogleCalendarWidget
 
         private string GetCalendarAccessToken()
         {
+            if (_app.Auth != null && _app.Auth.HasUnifiedToken)
+            {
+                return _app.Auth.GetAccessToken();
+            }
             lock (_authLock)
             {
                 if (!string.IsNullOrEmpty(_accessToken) && DateTime.UtcNow.AddMinutes(2) < _accessExpiresUtc)
@@ -828,8 +866,105 @@ namespace GoogleCalendarWidget
             catch { }
         }
 
+        private static string EscapeIcsText(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\r\n", " ").Replace("\n", " ").Replace("\r", " ");
+        }
+
+        private static bool TryFormatIcsDateTimeUtc(string iso, out string formatted)
+        {
+            formatted = "";
+            if (string.IsNullOrEmpty(iso)) return false;
+            DateTimeOffset dto;
+            if (!DateTimeOffset.TryParse(iso, out dto)) return false;
+            formatted = dto.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'");
+            return true;
+        }
+
+        private bool FetchEventsViaApiSync()
+        {
+            string token = GetCalendarAccessToken();
+            int yr = DateTime.Now.Year;
+            string tMin = (yr - 1) + "-01-01T00:00:00Z";
+            string tMax = (yr + 2) + "-12-31T23:59:59Z";
+            string uri = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
+                + "?singleEvents=true&timeMin=" + Uri.EscapeDataString(tMin)
+                + "&timeMax=" + Uri.EscapeDataString(tMax)
+                + "&maxResults=2500&fields=items(id,iCalUID,summary,start,end,status,recurringEventId)";
+
+            string raw = ApiRequest("GET", uri, token, null);
+            Dictionary<string, object> resp = _json.Deserialize<Dictionary<string, object>>(raw);
+            List<Dictionary<string, object>> items = ToDictList(resp != null && resp.ContainsKey("items") ? resp["items"] : null);
+
+            StringBuilder sb = new StringBuilder();
+            sb.Append("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//GoogleCalendarWidget//UnifiedAPI//EN\r\n");
+            int written = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                Dictionary<string, object> ev = items[i];
+                if (string.Equals(DictStr(ev, "status"), "cancelled", StringComparison.OrdinalIgnoreCase)) continue;
+                Dictionary<string, object> sObj = ev.ContainsKey("start") ? ev["start"] as Dictionary<string, object> : null;
+                Dictionary<string, object> eObj = ev.ContainsKey("end") ? ev["end"] as Dictionary<string, object> : null;
+                if (sObj == null) continue;
+
+                string sDate = DictStr(sObj, "date");
+                string sDt = DictStr(sObj, "dateTime");
+                string eDate = eObj != null ? DictStr(eObj, "date") : "";
+                string eDt = eObj != null ? DictStr(eObj, "dateTime") : "";
+
+                string dtStartLine = "";
+                string dtEndLine = "";
+                if (!string.IsNullOrEmpty(sDate))
+                {
+                    dtStartLine = "DTSTART;VALUE=DATE:" + sDate.Replace("-", "");
+                    if (!string.IsNullOrEmpty(eDate)) dtEndLine = "DTEND;VALUE=DATE:" + eDate.Replace("-", "");
+                }
+                else
+                {
+                    string fs;
+                    if (!TryFormatIcsDateTimeUtc(sDt, out fs)) continue;
+                    dtStartLine = "DTSTART:" + fs;
+                    string fe;
+                    if (TryFormatIcsDateTimeUtc(eDt, out fe)) dtEndLine = "DTEND:" + fe;
+                }
+
+                string uid = DictStr(ev, "iCalUID");
+                if (string.IsNullOrEmpty(uid)) uid = DictStr(ev, "id");
+                string title = DictStr(ev, "summary");
+                string recId = DictStr(ev, "recurringEventId");
+
+                sb.Append("BEGIN:VEVENT\r\n");
+                if (!string.IsNullOrEmpty(uid)) sb.Append("UID:").Append(uid).Append("\r\n");
+                sb.Append(dtStartLine).Append("\r\n");
+                if (!string.IsNullOrEmpty(dtEndLine)) sb.Append(dtEndLine).Append("\r\n");
+                sb.Append("SUMMARY:").Append(EscapeIcsText(title)).Append("\r\n");
+                if (!string.IsNullOrEmpty(recId)) sb.Append("X-GCAL-REC:1\r\n");
+                sb.Append("END:VEVENT\r\n");
+                written++;
+            }
+            sb.Append("END:VCALENDAR\r\n");
+            string text = sb.ToString();
+            File.WriteAllText(_feedPath, text, new UTF8Encoding(false));
+            PrunePendingAndDeleted(text);
+            _app.Log("calendar", "fetch_api_ok count=" + written + " feedLen=" + text.Length);
+            return true;
+        }
+
         private bool FetchFeedSync()
         {
+            if (_app.Auth != null && _app.Auth.HasUnifiedToken)
+            {
+                try
+                {
+                    return FetchEventsViaApiSync();
+                }
+                catch (Exception ex)
+                {
+                    _app.Log("calendar", "error fetch_api: " + SanitizeError(ex.Message));
+                    if (!File.Exists(_icalUrlPath)) return false;
+                }
+            }
             if (!File.Exists(_icalUrlPath))
             {
                 _app.Log("calendar", "error ical_url_missing");
@@ -872,6 +1007,113 @@ namespace GoogleCalendarWidget
             return true;
         }
 
+        public void OpenAuthSetup()
+        {
+            try
+            {
+                this.Show();
+                this.BringToFront();
+            }
+            catch { }
+            if (!_webReady || _webView == null || _webView.CoreWebView2 == null) return;
+            try
+            {
+                Dictionary<string, object> msg = new Dictionary<string, object>();
+                msg["type"] = "openAuthSetup";
+                msg["auth"] = (_app.Auth != null) ? _app.Auth.GetStatusPayload() : new Dictionary<string, object>();
+                _webView.CoreWebView2.PostWebMessageAsJson(_json.Serialize(msg));
+            }
+            catch (Exception ex)
+            {
+                _app.Log("calendar", "error open_auth: " + SanitizeError(ex.Message));
+            }
+        }
+
+        private void PostAuthResult(string action, bool ok, string message)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated) return;
+            try
+            {
+                this.BeginInvoke((MethodInvoker)delegate
+                {
+                    if (!_webReady || _webView == null || _webView.CoreWebView2 == null) return;
+                    try
+                    {
+                        Dictionary<string, object> msg = new Dictionary<string, object>();
+                        msg["type"] = "authResult";
+                        msg["action"] = action;
+                        msg["ok"] = ok;
+                        msg["message"] = message ?? "";
+                        msg["auth"] = (_app.Auth != null) ? _app.Auth.GetStatusPayload() : new Dictionary<string, object>();
+                        _webView.CoreWebView2.PostWebMessageAsJson(_json.Serialize(msg));
+                    }
+                    catch { }
+                });
+            }
+            catch { }
+        }
+
+        private void HandlePickOAuthClient()
+        {
+            if (_app.Auth == null) return;
+            bool en = (_app.Config.lang == "en");
+            try
+            {
+                using (OpenFileDialog dlg = new OpenFileDialog())
+                {
+                    dlg.Title = en ? "Select Google OAuth 2.0 Client JSON" : "Google OAuth 2.0 클라이언트 JSON 선택";
+                    dlg.Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*";
+                    dlg.CheckFileExists = true;
+                    if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                    string err;
+                    bool ok = _app.Auth.ImportClientJson(dlg.FileName, out err);
+                    string msg = ok
+                        ? (en ? "OAuth client JSON imported." : "OAuth JSON 파일이 등록됐어요.")
+                        : (en ? ("Invalid JSON file (" + err + ")") : ("올바른 OAuth JSON 파일이 아니에요 (" + err + ")"));
+                    PostAuthResult("pick", ok, msg);
+                }
+            }
+            catch (Exception ex)
+            {
+                PostAuthResult("pick", false, SanitizeError(ex.Message));
+            }
+        }
+
+        private void HandleStartOAuthLogin()
+        {
+            if (_app.Auth == null) return;
+            bool en = (_app.Config.lang == "en");
+            _app.Auth.StartInteractiveLoginAsync(en, delegate(bool ok, string err)
+            {
+                if (ok)
+                {
+                    if (_tasksService != null) _tasksService.ResetAuthAndRefresh();
+                    RunFetchAsync(false);
+                    RefreshBirthdaysAsync(true);
+                    PostAuthResult("login", true, en ? "Connected with unified OAuth 2.0!" : "통합 OAuth 2.0 연결 완료!");
+                    if (!this.IsDisposed && this.IsHandleCreated)
+                    {
+                        this.BeginInvoke((MethodInvoker)delegate { PushStateSnapshot(true); });
+                    }
+                }
+                else
+                {
+                    PostAuthResult("login", false, err);
+                }
+            });
+            PostAuthResult("loginStarted", true, "");
+        }
+
+        public void RefreshStateUi()
+        {
+            if (this.IsDisposed || !this.IsHandleCreated) return;
+            try
+            {
+                this.BeginInvoke((MethodInvoker)delegate { PushStateSnapshot(true); });
+            }
+            catch { }
+        }
+
         private void PushStateSnapshot(bool force)
         {
             if (!_webReady || _webView == null || _webView.CoreWebView2 == null) return;
@@ -895,6 +1137,7 @@ namespace GoogleCalendarWidget
 
                 Dictionary<string, object> cfg = new Dictionary<string, object>();
                 cfg["topMost"] = _app.Config.calendar.topMost;
+                cfg["autoStart"] = _app.IsAutoStartEnabled();
                 cfg["lang"] = _app.Config.lang;
                 cfg["layoutMode"] = _app.Config.calendar.layoutMode;
                 cfg["activeTab"] = _app.Config.calendar.activeTab;
@@ -915,6 +1158,7 @@ namespace GoogleCalendarWidget
                 payload["statusJson"] = statusJson;
                 payload["feedMtime"] = feedMtime;
                 payload["config"] = cfg;
+                payload["auth"] = (_app.Auth != null) ? _app.Auth.GetStatusPayload() : new Dictionary<string, object>();
                 payload["tasks"] = _tasksService.BuildStatePayload();
 
                 string jsonStr = _json.Serialize(payload);

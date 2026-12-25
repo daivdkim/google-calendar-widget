@@ -80,9 +80,14 @@
               <span id="menuTopMostLabel">항상 위에 고정</span>
               <span id="menuTopMostCheck" class="menu-check"></span>
             </button>
+            <button id="menuAutoStart" class="menu-item" type="button">
+              <span id="menuAutoStartLabel">Windows 시작 시 자동 실행</span>
+              <span id="menuAutoStartCheck" class="menu-check"></span>
+            </button>
             <button id="menuSquareSize" class="menu-item" type="button">정사각형 크기 (468×468)</button>
             <button id="menuSnapOrig" class="menu-item" type="button">기존 위치로 (1380, 0)</button>
             <button id="menuResetPos" class="menu-item" type="button">기본 위치로</button>
+            <button id="menuAuthSetup" class="menu-item" type="button">Google 계정 연결...</button>
             <button id="menuHelp" class="menu-item" type="button">도움말</button>
             <div class="menu-sep"></div>
             <button id="menuExit" class="menu-item" type="button">종료</button>
@@ -235,6 +240,69 @@
       <div class="pop-footer-meta">
         <span id="helpSyncMeta">동기화 정보 없음</span>
         <button id="helpCloseBtn" class="btn-ghost" type="button">닫기</button>
+      </div>
+    </div>
+
+    <!-- Unified OAuth 2.0 Setup Overlay -->
+    <div id="authOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="auth-card">
+        <div class="auth-hdr">
+          <div id="authTitle" class="auth-title">Google 계정 연결</div>
+          <button id="authCloseBtn" class="icon-btn auth-close-btn" type="button" aria-label="닫기">×</button>
+        </div>
+
+        <div id="authStatusPill" class="auth-pill none">연결되지 않음</div>
+        <div id="authStatusMsg" class="auth-msg hidden"></div>
+
+        <div class="auth-step">
+          <div class="auth-step-row">
+            <div class="auth-step-left">
+              <div class="auth-step-hdr">
+                <span class="auth-step-num">1</span>
+                <span id="authStep1Title" class="auth-step-title">OAuth 2.0 클라이언트 JSON</span>
+              </div>
+              <div id="authClientMeta" class="auth-step-meta">선택된 파일 없음</div>
+            </div>
+            <button id="authPickBtn" class="auth-btn-outline" type="button">JSON 선택</button>
+          </div>
+          <div class="auth-guide">
+            <button id="authGuideToggle" class="auth-guide-toggle" type="button" aria-expanded="false" aria-controls="authGuidePanel">
+              <svg class="auth-guide-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path fill="currentColor" d="M6 3.5l4.5 4.5L6 12.5z"/>
+              </svg>
+              <span id="authGuideSummary">키 파일 발급 방법 보기</span>
+            </button>
+            <div id="authGuidePanel" class="auth-guide-panel" aria-hidden="true">
+              <div class="auth-guide-inner">
+                <div id="authGuideLinks" class="auth-links">
+                  <a href="#" data-ext="https://console.cloud.google.com/projectcreate">1. 프로젝트</a>
+                  <a href="#" data-ext="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">2. Calendar API</a>
+                  <a href="#" data-ext="https://console.cloud.google.com/apis/library/tasks.googleapis.com">3. Tasks API</a>
+                  <a href="#" data-ext="https://console.cloud.google.com/apis/credentials/consent">4. 동의 화면</a>
+                  <a href="#" data-ext="https://console.cloud.google.com/apis/credentials/oauthclient">5. OAuth JSON</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-step">
+          <div class="auth-step-hdr">
+            <span class="auth-step-num">2</span>
+            <span id="authStep2Title" class="auth-step-title">단일 로그인 (Calendar + Tasks)</span>
+          </div>
+          <div id="authStep2Desc" class="auth-step-desc">브라우저에서 한 번만 로그인하면 캘린더·할 일·생일이 자동 동기화돼요.</div>
+          <div class="auth-btn-row">
+            <button id="authLoginBtn" class="auth-btn-primary" type="button">Google 계정으로 로그인</button>
+            <button id="authCancelLoginBtn" class="auth-btn-outline hidden" type="button">취소</button>
+          </div>
+        </div>
+
+        <div class="auth-footer">
+          <button id="authDisconnectBtn" class="btn-ghost danger hidden" type="button">통합 연결 해제</button>
+          <span class="auth-spacer"></span>
+          <button id="authDoneBtn" class="btn-ghost" type="button">닫기</button>
+        </div>
       </div>
     </div>
 

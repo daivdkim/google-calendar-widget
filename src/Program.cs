@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Win32;
 
 namespace GoogleCalendarWidget
 {
@@ -104,6 +105,7 @@ namespace GoogleCalendarWidget
         public readonly string LogPath;
         public readonly string ConfigPath;
         public readonly AppConfig Config;
+        public readonly GoogleAuthService Auth;
 
         private readonly object _logLock = new object();
         private readonly object _cfgLock = new object();
@@ -121,6 +123,7 @@ namespace GoogleCalendarWidget
         private ToolStripMenuItem _miBringFront;
         private ToolStripMenuItem _miRefreshAll;
         private ToolStripMenuItem _miTopMostAll;
+        private ToolStripMenuItem _miAutoStart;
         private ToolStripMenuItem _miPos;
         private ToolStripMenuItem _miCalSq;
         private ToolStripMenuItem _miCalOrig;
@@ -128,6 +131,7 @@ namespace GoogleCalendarWidget
         private ToolStripMenuItem _miLang;
         private ToolStripMenuItem _miLangKo;
         private ToolStripMenuItem _miLangEn;
+        private ToolStripMenuItem _miAuth;
         private ToolStripMenuItem _miExitAll;
         private bool _syncingChecks = false;
         private bool _exiting = false;
@@ -146,6 +150,7 @@ namespace GoogleCalendarWidget
             ConfigPath = Path.Combine(BinDir, "config.json");
 
             Config = LoadConfig();
+            Auth = new GoogleAuthService(this);
             Log("app", "start calendar_tasks root=" + RootDir);
 
             _formIconObj = LoadAppIcon(SystemInformation.IconSize);
@@ -223,6 +228,14 @@ namespace GoogleCalendarWidget
                 SyncTrayChecks();
             };
 
+            _miAutoStart = new ToolStripMenuItem("Windows 시작 시 자동 실행");
+            _miAutoStart.CheckOnClick = true;
+            _miAutoStart.Click += delegate
+            {
+                if (_syncingChecks) return;
+                SetAutoStart(_miAutoStart.Checked);
+            };
+
             _miPos = new ToolStripMenuItem("위치·크기 초기화");
             _miCalSq = new ToolStripMenuItem("정사각형 (468×468)");
             _miCalSq.Click += delegate { EnsureShown("calendar"); _calendarForm.ApplyBounds(_calendarForm.VisualBounds.Left, _calendarForm.Top, 468, 468); };
@@ -245,6 +258,15 @@ namespace GoogleCalendarWidget
             _miLang.DropDownItems.Add(_miLangKo);
             _miLang.DropDownItems.Add(_miLangEn);
 
+            _miAuth = new ToolStripMenuItem("Google 계정 연결...");
+            _miAuth.Click += delegate
+            {
+                if (_calendarForm != null && !_calendarForm.IsDisposed)
+                {
+                    _calendarForm.OpenAuthSetup();
+                }
+            };
+
             _miExitAll = new ToolStripMenuItem("종료");
             _miExitAll.Click += delegate { ExitAll(); };
 
@@ -254,9 +276,11 @@ namespace GoogleCalendarWidget
             menu.Items.Add(_miBringFront);
             menu.Items.Add(_miRefreshAll);
             menu.Items.Add(_miTopMostAll);
+            menu.Items.Add(_miAutoStart);
             menu.Items.Add(_miLang);
             menu.Items.Add(_miPos);
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_miAuth);
             menu.Items.Add(_miExitAll);
 
             _trayIcon = new NotifyIcon();
@@ -288,11 +312,13 @@ namespace GoogleCalendarWidget
             _miBringFront.Text = en ? "Bring to Front" : "앞으로 가져오기";
             _miRefreshAll.Text = en ? "Refresh" : "새로고침";
             _miTopMostAll.Text = en ? "Always on Top" : "항상 위에 고정";
+            if (_miAutoStart != null) _miAutoStart.Text = en ? "Start with Windows" : "Windows 시작 시 자동 실행";
             _miLang.Text = en ? "Language" : "언어 (Language)";
             _miPos.Text = en ? "Reset Position / Size" : "위치·크기 초기화";
             _miCalSq.Text = en ? "Square (468×468)" : "정사각형 (468×468)";
             _miCalOrig.Text = en ? "Default Corner (1380, 0)" : "기존 위치 (1380, 0)";
             _miCalReset.Text = en ? "Reset (360, 120)" : "기본 위치 (360, 120)";
+            if (_miAuth != null) _miAuth.Text = en ? "Google Account Setup..." : "Google 계정 연결...";
             _miExitAll.Text = en ? "Quit" : "종료";
             if (_trayIcon != null) _trayIcon.Text = en ? "Google Calendar & Tasks" : "구글 캘린더 · 할 일";
         }
@@ -336,6 +362,7 @@ namespace GoogleCalendarWidget
                 if (_miSidePanelMode != null)
                     _miSidePanelMode.Checked = (Config.calendar.layoutMode == "B");
                 _miTopMostAll.Checked = Config.calendar.topMost;
+                if (_miAutoStart != null) _miAutoStart.Checked = IsAutoStartEnabled();
                 if (_miLangKo != null) _miLangKo.Checked = (Config.lang != "en");
                 if (_miLangEn != null) _miLangEn.Checked = (Config.lang == "en");
             }
@@ -350,6 +377,7 @@ namespace GoogleCalendarWidget
             if (_exiting) return;
             _exiting = true;
             Log("app", "exit_all");
+            if (Auth != null) Auth.CancelLogin();
             SaveConfig();
 
             SnapWidgetForm[] forms = new SnapWidgetForm[] { _calendarForm };
@@ -424,6 +452,73 @@ namespace GoogleCalendarWidget
             }
             catch { }
             return new AppConfig();
+        }
+
+        private const string RUN_REG_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string RUN_VALUE_NAME = "GoogleCalendarWidget";
+
+        private static string LegacyStartupShortcutPath()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "GoogleCalendarWidget.lnk");
+        }
+
+        public bool IsAutoStartEnabled()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RUN_REG_KEY, false))
+                {
+                    if (key != null)
+                    {
+                        string val = Convert.ToString(key.GetValue(RUN_VALUE_NAME, ""));
+                        if (!string.IsNullOrEmpty(val)) return true;
+                    }
+                }
+            }
+            catch { }
+            try
+            {
+                if (File.Exists(LegacyStartupShortcutPath())) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        public bool SetAutoStart(bool enable)
+        {
+            bool ok = false;
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RUN_REG_KEY, true))
+                {
+                    if (key != null)
+                    {
+                        if (enable)
+                        {
+                            key.SetValue(RUN_VALUE_NAME, "\"" + Application.ExecutablePath + "\"");
+                        }
+                        else
+                        {
+                            key.DeleteValue(RUN_VALUE_NAME, false);
+                        }
+                        ok = true;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("app", "error autostart: " + ex.Message);
+            }
+            try
+            {
+                string lnk = LegacyStartupShortcutPath();
+                if (File.Exists(lnk)) File.Delete(lnk);
+            }
+            catch { }
+            Log("app", "autostart=" + enable + " ok=" + ok);
+            SyncTrayChecks();
+            if (_calendarForm != null && !_calendarForm.IsDisposed) _calendarForm.RefreshStateUi();
+            return ok;
         }
 
         public void SaveConfig()

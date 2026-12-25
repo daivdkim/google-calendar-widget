@@ -36,11 +36,35 @@
   const menuTopMost = document.getElementById("menuTopMost");
   const menuTopMostLabel = document.getElementById("menuTopMostLabel");
   const menuTopMostCheck = document.getElementById("menuTopMostCheck");
+  const menuAutoStart = document.getElementById("menuAutoStart");
+  const menuAutoStartLabel = document.getElementById("menuAutoStartLabel");
+  const menuAutoStartCheck = document.getElementById("menuAutoStartCheck");
   const menuSquareSize = document.getElementById("menuSquareSize");
   const menuSnapOrig = document.getElementById("menuSnapOrig");
   const menuResetPos = document.getElementById("menuResetPos");
+  const menuAuthSetup = document.getElementById("menuAuthSetup");
   const menuHelp = document.getElementById("menuHelp");
   const menuExit = document.getElementById("menuExit");
+  const authOverlay = document.getElementById("authOverlay");
+  const authTitle = document.getElementById("authTitle");
+  const authCloseBtn = document.getElementById("authCloseBtn");
+  const authStatusPill = document.getElementById("authStatusPill");
+  const authStatusMsg = document.getElementById("authStatusMsg");
+  const authStep1Title = document.getElementById("authStep1Title");
+  const authClientMeta = document.getElementById("authClientMeta");
+  const authPickBtn = document.getElementById("authPickBtn");
+  const authGuideToggle = document.getElementById("authGuideToggle");
+  const authGuidePanel = document.getElementById("authGuidePanel");
+  const authGuideSummary = document.getElementById("authGuideSummary");
+  const authGuideLinks = document.getElementById("authGuideLinks");
+  const authStep2Title = document.getElementById("authStep2Title");
+  const authStep2Desc = document.getElementById("authStep2Desc");
+  const authLoginBtn = document.getElementById("authLoginBtn");
+  const authCancelLoginBtn = document.getElementById("authCancelLoginBtn");
+  const authDisconnectBtn = document.getElementById("authDisconnectBtn");
+  const authDoneBtn = document.getElementById("authDoneBtn");
+  let authState = { authenticated: true, mode: "legacy", hasClient: false, clientSource: "", loginInProgress: false };
+  let autoAuthPrompted = false;
   const tAddLabel = document.getElementById("tAddLabel");
   const helpTitle = document.getElementById("helpTitle");
   const helpBody = document.getElementById("helpBody");
@@ -298,10 +322,13 @@
     menuRefresh.textContent = en ? "Refresh" : "새로고침";
     menuLang.textContent = en ? "언어: 한국어" : "Language: English";
     menuTopMostLabel.textContent = en ? "Always on Top" : "항상 위에 고정";
+    if (menuAutoStartLabel) menuAutoStartLabel.textContent = en ? "Start with Windows" : "Windows 시작 시 자동 실행";
     menuSquareSize.textContent = en ? "Square Size (468×468)" : "정사각형 크기 (468×468)";
     menuSnapOrig.textContent = en ? "Default Corner (1380, 0)" : "기존 위치로 (1380, 0)";
     menuResetPos.textContent = en ? "Reset Position" : "기본 위치로";
+    if (menuAuthSetup) menuAuthSetup.textContent = en ? "Google Account Setup..." : "Google 계정 연결...";
     menuHelp.textContent = en ? "Help" : "도움말";
+    renderAuthOverlay();
     menuExit.textContent = en ? "Hide" : "종료";
     tAddLabel.textContent = en ? "Add a task" : "할 일 추가";
     tAddInput.placeholder = en ? "Title" : "제목";
@@ -418,6 +445,7 @@
       else if (name === "RECURRENCE-ID") { const pd = parseIcsDate(val, par); if (pd) cur.rid = pd.ms; }
       else if (name === "UID") cur.u = val.trim();
       else if (name === "STATUS") cur.st = val.trim().toUpperCase();
+      else if (name === "X-GCAL-REC") cur.xRec = (val.trim() === "1");
     }
     return out;
   }
@@ -556,7 +584,7 @@
         if (fMs <= rStartMs && sMs < rStartMs) continue;
         if (sMs >= rEndMs) continue;
         const oMs = e.rid != null ? e.rid : sMs;
-        evs.push({ sMs: sMs, eMs: fMs, allDay: ad, title: title, uid: e.u || "", rec: !!(e.r || e.rid != null), oIso: kstIsoDateTimeFromMs(oMs), optimistic: false });
+        evs.push({ sMs: sMs, eMs: fMs, allDay: ad, title: title, uid: e.u || "", rec: !!(e.r || e.rid != null || e.xRec), oIso: kstIsoDateTimeFromMs(oMs), optimistic: false });
       }
     }
     const nowSec = Math.floor(Date.now() / 1000);
@@ -1912,11 +1940,136 @@
     postHost({ type: "setLang", lang: isEn() ? "ko" : "en" });
   });
   menuTopMost.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "toggleTopMost" }); });
+  if (menuAutoStart) menuAutoStart.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "toggleAutoStart" }); });
   menuSquareSize.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "squareSize" }); });
   menuSnapOrig.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "snapOriginalPos" }); });
+  function renderAuthOverlay() {
+    if (!authOverlay) return;
+    const en = isEn();
+    const st = authState || {};
+    authTitle.textContent = en ? "Connect Google Account" : "Google 계정 연결";
+    authStep1Title.textContent = en ? "OAuth 2.0 Client JSON" : "OAuth 2.0 클라이언트 JSON";
+    authPickBtn.textContent = st.hasClient
+      ? (en ? "Change JSON" : "JSON 변경")
+      : (en ? "Select JSON" : "JSON 선택");
+    authGuideSummary.textContent = en ? "How to get your OAuth JSON" : "키 파일 발급 방법 보기";
+    authStep2Title.textContent = en ? "Single Sign-In (Calendar + Tasks)" : "단일 로그인 (Calendar + Tasks)";
+    authStep2Desc.textContent = en
+      ? "Sign in once in your browser to sync Calendar, Tasks, and Birthdays."
+      : "브라우저에서 한 번만 로그인하면 캘린더·할 일·생일이 모두 연동돼요.";
+    authCancelLoginBtn.textContent = en ? "Cancel" : "취소";
+    authDisconnectBtn.textContent = en ? "Disconnect unified login" : "통합 연결 해제";
+    authDoneBtn.textContent = en ? "Close" : "닫기";
+
+    const links = authGuideLinks.querySelectorAll("a[data-ext]");
+    const koLabels = [
+      "1. 프로젝트",
+      "2. Calendar API",
+      "3. Tasks API",
+      "4. 동의 화면",
+      "5. OAuth JSON"
+    ];
+    const enLabels = [
+      "1. Project",
+      "2. Calendar API",
+      "3. Tasks API",
+      "4. Consent",
+      "5. OAuth JSON"
+    ];
+    for (let i = 0; i < links.length; i++) {
+      links[i].textContent = en ? enLabels[i] : koLabels[i];
+    }
+
+    authStatusPill.className = "auth-pill " + (st.mode || "none");
+    if (st.mode === "unified") {
+      authStatusPill.textContent = en ? "✓ Unified OAuth 2.0 connected (Calendar + Tasks)" : "✓ 통합 OAuth 2.0 연결됨 (Calendar + Tasks)";
+    } else if (st.mode === "legacy") {
+      authStatusPill.textContent = en ? "Using legacy manual setup · Click below to unify" : "기존 수동 설정 사용 중 · 아래 버튼으로 통합 전환 가능";
+    } else {
+      authStatusPill.textContent = en ? "Not connected yet" : "아직 연결되지 않았어요";
+    }
+
+    if (st.hasClient) {
+      authClientMeta.textContent = en
+        ? ("Detected: data/" + (st.clientSource || "oauth_client.json"))
+        : ("감지됨: data/" + (st.clientSource || "oauth_client.json"));
+    } else {
+      authClientMeta.textContent = en ? "No OAuth JSON selected yet" : "선택된 파일 없음";
+    }
+
+    const busy = !!st.loginInProgress;
+    authLoginBtn.disabled = !st.hasClient || busy;
+    authLoginBtn.textContent = busy
+      ? (en ? "Waiting for browser login..." : "브라우저 로그인 대기 중...")
+      : (st.mode === "unified"
+          ? (en ? "Reconnect Google Account" : "Google 계정 다시 로그인")
+          : (en ? "Sign in with Google" : "Google 계정으로 로그인"));
+    authCancelLoginBtn.classList.toggle("hidden", !busy);
+    authDisconnectBtn.classList.toggle("hidden", st.mode !== "unified");
+
+    const canClose = (st.mode !== "none");
+    authCloseBtn.classList.toggle("hidden", !canClose);
+    authDoneBtn.classList.toggle("hidden", !canClose);
+  }
+
+  function showAuthMsg(text, kind) {
+    if (!authStatusMsg) return;
+    if (!text) { authStatusMsg.className = "auth-msg hidden"; authStatusMsg.textContent = ""; return; }
+    authStatusMsg.className = "auth-msg" + (kind ? (" " + kind) : "");
+    authStatusMsg.textContent = text;
+  }
+
+  function setAuthGuideOpen(open) {
+    if (!authGuideToggle || !authGuidePanel) return;
+    authGuideToggle.classList.toggle("open", !!open);
+    authGuideToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    authGuidePanel.classList.toggle("open", !!open);
+    authGuidePanel.setAttribute("aria-hidden", open ? "false" : "true");
+  }
+
+  function openAuthOverlay(clearMsg) {
+    if (!authOverlay) return;
+    moreMenu.classList.add("hidden");
+    if (clearMsg) {
+      showAuthMsg("", "");
+      setAuthGuideOpen(false);
+    }
+    renderAuthOverlay();
+    authOverlay.classList.remove("hidden");
+  }
+
+  function closeAuthOverlay() {
+    if (!authOverlay) return;
+    if (authState.mode === "none") return;
+    authOverlay.classList.add("hidden");
+  }
+
   menuResetPos.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "resetPos" }); });
+  if (menuAuthSetup) menuAuthSetup.addEventListener("click", function () { openAuthOverlay(true); });
   menuHelp.addEventListener("click", openHelpPopover);
   menuExit.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "exit" }); });
+
+  if (authCloseBtn) authCloseBtn.addEventListener("click", closeAuthOverlay);
+  if (authDoneBtn) authDoneBtn.addEventListener("click", closeAuthOverlay);
+  if (authPickBtn) authPickBtn.addEventListener("click", function () { postHost({ type: "pickOAuthClient" }); });
+  if (authGuideToggle) authGuideToggle.addEventListener("click", function () {
+    const isOpen = authGuidePanel && authGuidePanel.classList.contains("open");
+    setAuthGuideOpen(!isOpen);
+  });
+  if (authLoginBtn) authLoginBtn.addEventListener("click", function () {
+    showAuthMsg(isEn() ? "Browser opened. Complete sign-in to finish." : "브라우저가 열렸어요. Google 로그인을 완료해 주세요.", "");
+    postHost({ type: "startOAuthLogin" });
+  });
+  if (authCancelLoginBtn) authCancelLoginBtn.addEventListener("click", function () { postHost({ type: "cancelOAuthLogin" }); });
+  if (authDisconnectBtn) authDisconnectBtn.addEventListener("click", function () { postHost({ type: "disconnectOAuth" }); });
+  if (authGuideLinks) {
+    authGuideLinks.addEventListener("click", function (e) {
+      const a = e.target.closest("a[data-ext]");
+      if (!a) return;
+      e.preventDefault();
+      postHost({ type: "openExternalUrl", url: a.getAttribute("data-ext") });
+    });
+  }
 
   // Tasks inline add controls
   tAddBtn.addEventListener("click", function () { if (tAddOpen) tAddInput.focus(); else openAdd(); });
@@ -2030,6 +2183,7 @@
   function applyHostState(msg) {
     if (msg.config) {
       if (typeof msg.config.topMost === "boolean") menuTopMostCheck.textContent = msg.config.topMost ? "✓" : "";
+      if (typeof msg.config.autoStart === "boolean" && menuAutoStartCheck) menuAutoStartCheck.textContent = msg.config.autoStart ? "✓" : "";
       if (msg.config.layoutMode === "A" || msg.config.layoutMode === "B") layoutMode = msg.config.layoutMode;
       if (msg.config.activeTab === "calendar" || msg.config.activeTab === "tasks") activeTab = msg.config.activeTab;
       if (typeof msg.config.sideOpen === "boolean") sideOpen = msg.config.sideOpen;
@@ -2051,6 +2205,14 @@
       optimisticAdds = optimisticAdds.filter(function (oa) {
         return !pendingArr.some(function (p) { return p.t === oa.title; });
       });
+    }
+    if (msg.auth) {
+      authState = msg.auth;
+      renderAuthOverlay();
+      if (authState.mode === "none" && !autoAuthPrompted) {
+        autoAuthPrompted = true;
+        openAuthOverlay(true);
+      }
     }
     if (msg.tasks) applyTasksPayload(msg.tasks);
     else renderAll();
@@ -2108,6 +2270,23 @@
       else if (msg.type === "animateLayout") handleAnimateLayout(msg);
       else if (msg.type === "tasksState") applyTasksPayload(msg.tasks);
       else if (msg.type === "opDone") applyOpDone(msg);
+      else if (msg.type === "openAuthSetup") {
+        if (msg.auth) authState = msg.auth;
+        openAuthOverlay(true);
+      }
+      else if (msg.type === "authResult") {
+        if (msg.auth) authState = msg.auth;
+        renderAuthOverlay();
+        if (msg.action === "loginStarted") {
+          showAuthMsg(isEn() ? "Browser opened. Complete sign-in to finish." : "브라우저가 열렸어요. Google 로그인을 완료해 주세요.", "");
+        } else if (msg.action === "login" && msg.ok) {
+          showAuthMsg(msg.message || (isEn() ? "Connected!" : "연결 완료!"), "ok");
+          showInfoSnack(msg.message || (isEn() ? "Google account connected" : "Google 계정 연결 완료"), 2800);
+          setTimeout(function () { if (authState.mode === "unified") closeAuthOverlay(); }, 900);
+        } else if (msg.message) {
+          showAuthMsg(msg.message, msg.ok ? "ok" : "err");
+        }
+      }
     });
     postHost({ type: "ready" });
   } else {
