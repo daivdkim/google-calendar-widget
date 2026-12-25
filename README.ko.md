@@ -1,0 +1,143 @@
+<p align="center">
+  <img src="assets/app-icon.png" width="72" height="72" alt="Google Calendar Desktop Widget 아이콘" />
+</p>
+
+# Google Calendar Desktop Widget
+> WinForms + Edge WebView2 기반의 가벼운 Windows용 구글 캘린더 · 할 일 통합 데스크톱 위젯
+
+[English](README.md) | **한국어**
+
+Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 패널 펼침/접힘 애니메이션, 자석 스냅 기능을 갖춘 Windows 바탕화면 위젯입니다. 모든 데이터는 별도 중계 서버 없이 사용자 PC에서만 처리됩니다.
+
+## 설치 / 시작하기 (Installing / Getting started)
+
+**요구 사항**
+- Windows 10 또는 Windows 11 (x64)
+- Microsoft Edge WebView2 Runtime (Windows 11 및 대부분의 Windows 10에 기본 설치)
+- .NET Framework 4.x (Windows 기본 내장)
+
+[GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 `.zip`을 내려받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
+
+```shell
+# GoogleCalendarWidget-v1.0.0-win-x64.zip 압축 해제 후:
+launch.cmd
+```
+
+실행하면 작업 표시줄 트레이 아이콘과 함께 바탕화면에 위젯이 표시됩니다. 코드 서명이 없는 오픈소스 빌드이므로 첫 실행 시 Windows SmartScreen 경고가 뜰 수 있으며, 공식 릴리스를 받았다면 **추가 정보 → 실행**을 누르면 됩니다.
+
+Windows 시작 시 자동 실행하려면 `bin\GoogleCalendarWidget.exe`의 바로가기를 아래 경로에 넣으세요.  
+`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`
+
+### 초기 설정 (Initial Configuration)
+
+모든 인증 키와 토큰은 로컬 `data\` 폴더에만 저장되며 Git 및 릴리스 압축파일에서 완전히 제외됩니다.
+
+```text
+GoogleCalendarWidget/
+└── data/
+    ├── calendar/
+    │   ├── client_secret.json   # Google Cloud OAuth 2.0 데스크톱 키 (Calendar API)
+    │   ├── token.dat            # DPAPI로 암호화된 Calendar 토큰
+    │   └── ical_url.txt         # Google 캘린더 설정의 비공개 iCal 주소
+    └── tasks/
+        ├── credentials.json     # Google Cloud OAuth 2.0 데스크톱 키 (Tasks API)
+        └── token.json           # access_token / refresh_token이 담긴 OAuth 토큰 JSON
+```
+
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 **Google Calendar API**와 **Google Tasks API**를 사용 설정합니다.
+2. OAuth 동의 화면을 구성하고 본인 계정을 테스트 사용자로 추가합니다.
+3. **데스크톱 앱** 유형의 OAuth 2.0 클라이언트 키를 발급해 `data\calendar\client_secret.json` 및 `data\tasks\credentials.json`에 저장합니다.
+4. 구글 캘린더 웹 설정 → 캘린더 선택 → **캘린더 통합**에서 **iCal 형식의 비공개 주소**를 복사해 `data\calendar\ical_url.txt`에 한 줄로 저장합니다.
+
+> **안내:** `v1.0.0`에는 브라우저 기반 최초 실행 로그인 마법사가 아직 포함되어 있지 않으며, 추후 마이너 업데이트에서 단일 OAuth 통합 및 설정 UI를 추가할 예정입니다([CHANGELOG.md](CHANGELOG.md) 참고).
+
+## 개발 환경 (Developing)
+
+저장소를 클론한 뒤, 공식 NuGet에서 Microsoft WebView2 SDK DLL을 내려받습니다(바이너리 DLL은 Git에 커밋하지 않습니다).
+
+```powershell
+git clone https://github.com/daivdkim/google-calendar-widget.git
+cd google-calendar-widget
+powershell -ExecutionPolicy Bypass -File scripts\fetch-webview2.ps1
+```
+
+### 빌드 (Building)
+
+Visual Studio 솔루션 없이 Windows 기본 64비트 .NET Framework 4.0 `csc.exe`로 바로 빌드됩니다.
+
+```cmd
+build.cmd
+```
+
+`csc.exe` 4.0 기준이므로 C# 코드는 반드시 **C# 5 문법**을 유지해야 합니다(`?.`, `$""` 문자열 보간, expression-bodied 멤버 사용 금지). `www\` 아래 HTML/CSS/JS/SVG만 수정한 경우에는 재빌드 없이 `GoogleCalendarWidget.exe`만 재시작하면 반영됩니다.
+
+### 배포 / 버전업 (Deploying / Publishing)
+
+버전 기준 파일은 루트의 [`VERSION`](VERSION) (`X.Y.Z`)이며 변경 이력은 [`CHANGELOG.md`](CHANGELOG.md)에서 관리합니다.
+
+```powershell
+# 1. VERSION 수정 (예: 1.0.1, 1.1.0) 및 CHANGELOG.md 기록
+# 2. 실행 중인 위젯 종료 → AssemblyInfo 동기화 → 빌드 → 배포용 zip 생성:
+Stop-Process -Name GoogleCalendarWidget -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 600
+powershell -ExecutionPolicy Bypass -File scripts\package.ps1
+
+# 3. 커밋, 태그, GitHub Release 발행:
+git add VERSION CHANGELOG.md src/AssemblyInfo.cs
+git commit -m "chore(release): v1.0.1"
+git tag -a v1.0.1 -m "Release v1.0.1"
+git push origin main --tags
+gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v1.0.1" --notes "See CHANGELOG.md for details."
+```
+
+자세한 체크리스트는 [docs/RELEASE.md](docs/RELEASE.md)를 참고하세요.
+
+## 주요 기능 (Features)
+
+- **캘린더 · 할 일 통합 위젯**: 탭 전환형(**A**) / 우측 접이식 패널형(**B**) 지원
+- **깜빡임 없는 펼침/접힘 애니메이션**: 고정 크기 투명 창 + `SetWindowRgn` 클릭 통과 클리핑
+- **자석 스냅**: 모니터 작업 영역 테두리 및 호환 형제 위젯 경계에 자연스럽게 부착
+- **빠른 일정/할 일 등록 · 완료(실행 취소 스낵바) · 삭제**
+- **한/영 실시간 전환** 및 언어별 공휴일 피드 연동
+- **Google 연락처 생일 표시** (읽기 전용)
+- **트레이 메뉴 제어**: 표시/숨김, 레이아웃 모드, 항상 위, 언어 전환, 종료
+- **로컬 전용**: 텔레메트리 및 중계 서버 없음
+
+## 설정 (Configuration)
+
+실행 시 `bin\config.json`이 자동 생성됩니다(Git 제외).
+
+| 키 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `lang` | `String` (`"ko"` \| `"en"`) | `"ko"` | UI 언어 및 공휴일 피드 언어 |
+| `calendar.layoutMode` | `String` (`"A"` \| `"B"`) | `"A"` | `"A"` 탭 전환형 / `"B"` 나란히 보기 |
+| `calendar.activeTab` | `String` (`"calendar"` \| `"tasks"`) | `"calendar"` | A 모드에서 현재 열린 탭 |
+| `calendar.sideOpen` | `Boolean` | `true` | B 모드에서 우측 할 일 패널 펼침 여부 |
+| `calendar.sidePanelWidth` | `Number` (`240`~`420`) | `280` | 우측 할 일 패널 너비(px) |
+| `calendar.x`, `y`, `w`, `h` | `Number` | `1380`, `0`, `540`, `422` | 저장된 창 위치 및 기본 크기(px) |
+| `calendar.topMost` / `visible` | `Boolean` | `false` / `true` | 항상 위 고정 / 시작 시 표시 여부 |
+
+## 기여 (Contributing)
+
+포크 후 feature 브랜치를 만들어 PR을 보내주시면 환영합니다.
+- C# 코드는 **C# 5 문법**을 유지해주세요.
+- `data/`, `userdata/`, `bin/*.log`, `bin/config.json`은 절대 커밋하지 마세요.
+- 디자인 토큰: [docs/design_system.md](docs/design_system.md) / 릴리스 절차: [docs/RELEASE.md](docs/RELEASE.md)
+
+## 링크 (Links)
+
+- 저장소: https://github.com/daivdkim/google-calendar-widget
+- 릴리스: https://github.com/daivdkim/google-calendar-widget/releases
+- 이슈 트래커: https://github.com/daivdkim/google-calendar-widget/issues (API 키·토큰·비공개 iCal URL 절대 첨부 금지)
+- 변경 이력: [CHANGELOG.md](CHANGELOG.md)
+
+## 라이선스 (Licensing)
+
+이 프로젝트의 코드는 [MIT 라이선스](LICENSE)를 따릅니다.
+
+**서드파티 고지**
+- **Roboto** 웹폰트 (`www/calendar/assets/fonts/Roboto-*.woff2`) — Apache License 2.0
+- **Microsoft Edge WebView2 SDK** (`scripts/fetch-webview2.ps1`로 다운로드) — Microsoft Software License Terms
+
+**면책 문구**  
+본 프로젝트는 비공식 개인 오픈소스이며 Google LLC와 제휴·보증·후원 관계가 없습니다. Google Calendar 및 Google Tasks는 Google LLC의 상표입니다.

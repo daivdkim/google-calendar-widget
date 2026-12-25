@@ -1,0 +1,79 @@
+/* Google Calendar + Tasks GM3 Light Design Tokens
+ * Material 3 Light palette and component tokens for Google Calendar Desktop Widget.
+ */
+
+:root {
+  /* Surfaces */
+  --gm3-surface-container-low: #F8FAFD;
+  --gm3-surface: #FFFFFF;
+  --gm3-surface-hover: #F0F4F9;
+  --gm3-state-hover: rgba(68, 71, 70, 0.08);
+  --gm3-state-active: rgba(68, 71, 70, 0.14);
+  --gm3-backdrop: rgba(0, 0, 0, 0.16);
+
+  /* Borders & Dividers */
+  --gm3-outline: #747775;
+  --gm3-outline-variant: #DDE3EA;
+  --gm3-menu-border: #DADCE0;
+  --gm3-menu-sep: #ECEFF1;
+
+  /* Text & Icons */
+  --gm3-on-surface: #1F1F1F;
+  --gm3-on-surface-variant: #444746;
+  --gm3-on-surface-muted: #747775;
+  --gm3-on-surface-disabled: #9AA0A6;
+
+  /* Primary & Segmented Switcher */
+  --gm3-primary: #0B57D0;
+  --gm3-primary-hover: #0842A0;
+  --gm3-secondary-container: #C2E7FF;
+  --gm3-on-secondary-container: #004A77;
+  --gm3-seg-height-web: 40px;
+  --gm3-seg-width-web: 52px;
+  --gm3-seg-height-widget: 32px;
+  --gm3-seg-width-widget: 40px;
+
+  /* Semantic Chip Colors */
+  --cal-event: #039BE5;
+  --cal-event-hover: #0288D1;
+  --task-chip: #4285F4;
+  --task-chip-hover: #1A73E8;
+  --task-chip-done: #9AA0A6;
+  --cal-holiday: #7986CB;
+  --cal-holiday-hover: #6C79C0;
+  --cal-birthday: #33B679;
+  --cal-birthday-hover: #289E65;
+  --cal-sun: #D93025;
+  --cal-sat: #1A73E8;
+  --task-overdue: #B3261E;
+
+  /* Snackbar & Tooltip */
+  --gm3-inverse-surface: #303134;
+  --gm3-inverse-on-surface: #F2F2F2;
+  --gm3-inverse-primary: #A8C7FA;
+
+  /* Shape (Border Radius) */
+  --radius-chip: 4px;
+  --radius-menu: 8px;
+  --radius-today: 12px;
+  --radius-btn: 16px;
+  --radius-tasks-card: 16px;
+  --radius-cal-card: 20px;
+  --radius-pill: 9999px;
+
+  /* Typography (Apache 2.0 Roboto bundled as WidgetSans) */
+  --font-display: "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  --font-body: "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+
+  /* Motion */
+  --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-decel: cubic-bezier(0, 0, 0.2, 1);
+  --dur-fast: 80ms;
+  --dur-base: 120ms;
+  --dur-menu: 140ms;
+  --dur-ripple: 225ms;
+
+  /* Elevation */
+  --shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.14);
+  --shadow-snackbar: 0 2px 8px rgba(0, 0, 0, 0.22);
+}

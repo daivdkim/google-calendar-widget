@@ -1,0 +1,458 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+
+namespace GoogleCalendarWidget
+{
+    public class WidgetRectConfig
+    {
+        public int x;
+        public int y;
+        public int w;
+        public int h;
+        public bool topMost = false;
+        public bool visible = true;
+    }
+
+    public class TasksConfig : WidgetRectConfig
+    {
+        public bool showDone = true;
+        public int listIndex = 0;
+        public TasksConfig()
+        {
+            x = 455; y = 122; w = 450; h = 426;
+        }
+    }
+
+    public class CalendarConfig : WidgetRectConfig
+    {
+        public string layoutMode = "A"; // "A" (tab) or "B" (side panel)
+        public string activeTab = "calendar"; // "calendar" or "tasks"
+        public bool sideOpen = true;
+        public int sidePanelWidth = 280;
+        public CalendarConfig()
+        {
+            x = 1380; y = 0; w = 540; h = 422;
+        }
+    }
+
+    public class AppConfig
+    {
+        public string lang = "ko"; // "ko" | "en"
+        public TasksConfig tasks = new TasksConfig();
+        public CalendarConfig calendar = new CalendarConfig();
+    }
+
+    static class Program
+    {
+        private static Mutex _mutex;
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+        [STAThread]
+        static void Main()
+        {
+            try { SetProcessDpiAwarenessContext((IntPtr)(-4)); } catch { }
+            bool createdNew;
+            _mutex = new Mutex(true, "Local\\GoogleCalendarWidgetSingle", out createdNew);
+            if (!createdNew)
+            {
+                return;
+            }
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            try
+            {
+                Application.Run(new GoogleCalendarApp());
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    string logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "widget.log");
+                    File.AppendAllText(logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " [app] FATAL " + ex.ToString() + Environment.NewLine, Encoding.UTF8);
+                }
+                catch { }
+            }
+            finally
+            {
+                if (_mutex != null)
+                {
+                    try { _mutex.ReleaseMutex(); } catch { }
+                    _mutex.Dispose();
+                }
+            }
+        }
+    }
+
+    public class GoogleCalendarApp : ApplicationContext
+    {
+        public readonly string BinDir;
+        public readonly string RootDir;
+        public readonly string WwwDir;
+        public readonly string DataDir;
+        public readonly string UserDataDir;
+        public readonly string LogPath;
+        public readonly string ConfigPath;
+        public readonly AppConfig Config;
+
+        private readonly object _logLock = new object();
+        private readonly object _cfgLock = new object();
+        private readonly object _envLock = new object();
+        private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+        private Task<CoreWebView2Environment> _envTask = null;
+
+        private CalendarForm _calendarForm;
+
+        private NotifyIcon _trayIcon;
+        private Icon _trayIconObj;
+        private Icon _formIconObj;
+        private ToolStripMenuItem _miCalendar;
+        private ToolStripMenuItem _miSidePanelMode;
+        private ToolStripMenuItem _miBringFront;
+        private ToolStripMenuItem _miRefreshAll;
+        private ToolStripMenuItem _miTopMostAll;
+        private ToolStripMenuItem _miPos;
+        private ToolStripMenuItem _miCalSq;
+        private ToolStripMenuItem _miCalOrig;
+        private ToolStripMenuItem _miCalReset;
+        private ToolStripMenuItem _miLang;
+        private ToolStripMenuItem _miLangKo;
+        private ToolStripMenuItem _miLangEn;
+        private ToolStripMenuItem _miExitAll;
+        private bool _syncingChecks = false;
+        private bool _exiting = false;
+
+        public GoogleCalendarApp()
+        {
+            _json.MaxJsonLength = 16 * 1024 * 1024;
+            BinDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+            DirectoryInfo parent = Directory.GetParent(BinDir);
+            RootDir = parent != null ? parent.FullName : BinDir;
+            WwwDir = Path.Combine(RootDir, "www");
+            DataDir = Path.Combine(RootDir, "data");
+            Directory.CreateDirectory(DataDir);
+            UserDataDir = Path.Combine(RootDir, "userdata");
+            LogPath = Path.Combine(BinDir, "widget.log");
+            ConfigPath = Path.Combine(BinDir, "config.json");
+
+            Config = LoadConfig();
+            Log("app", "start calendar_tasks root=" + RootDir);
+
+            _formIconObj = LoadAppIcon(SystemInformation.IconSize);
+            _trayIconObj = LoadAppIcon(SystemInformation.SmallIconSize);
+
+            _calendarForm = new CalendarForm(this);
+            if (_formIconObj != null)
+            {
+                _calendarForm.Icon = _formIconObj;
+            }
+
+            InitTray();
+
+            if (Config.calendar.visible) _calendarForm.Show();
+
+            SyncTrayChecks();
+        }
+
+        public Task<CoreWebView2Environment> GetWebViewEnvAsync()
+        {
+            lock (_envLock)
+            {
+                if (_envTask == null)
+                {
+                    Directory.CreateDirectory(UserDataDir);
+                    _envTask = CoreWebView2Environment.CreateAsync(null, UserDataDir);
+                }
+                return _envTask;
+            }
+        }
+
+        private void InitTray()
+        {
+            ContextMenuStrip menu = new ContextMenuStrip();
+
+            _miCalendar = new ToolStripMenuItem("캘린더 · 할 일 (Calendar & Tasks)");
+            _miCalendar.CheckOnClick = true;
+            _miCalendar.Click += delegate
+            {
+                if (_syncingChecks) return;
+                SetWidgetVisible("calendar", _miCalendar.Checked);
+            };
+
+            _miSidePanelMode = new ToolStripMenuItem("할 일 나란히 보기");
+            _miSidePanelMode.CheckOnClick = true;
+            _miSidePanelMode.Click += delegate
+            {
+                if (_syncingChecks) return;
+                if (_calendarForm != null && !_calendarForm.IsDisposed)
+                {
+                    _calendarForm.SetLayoutMode(_miSidePanelMode.Checked ? "B" : "A", true);
+                }
+            };
+
+            _miBringFront = new ToolStripMenuItem("앞으로 가져오기");
+            _miBringFront.Click += delegate { BringVisibleToFront(false); };
+
+            _miRefreshAll = new ToolStripMenuItem("새로고침");
+            _miRefreshAll.Click += delegate
+            {
+                Log("app", "refresh");
+                if (_calendarForm != null && !_calendarForm.IsDisposed) _calendarForm.RefreshNow();
+            };
+
+            _miTopMostAll = new ToolStripMenuItem("항상 위에 고정");
+            _miTopMostAll.CheckOnClick = true;
+            _miTopMostAll.Click += delegate
+            {
+                if (_syncingChecks) return;
+                bool tm = _miTopMostAll.Checked;
+                Config.tasks.topMost = tm;
+                if (_calendarForm != null && !_calendarForm.IsDisposed) _calendarForm.SetTopMost(tm);
+                SaveConfig();
+                Log("app", "topmost " + tm);
+                SyncTrayChecks();
+            };
+
+            _miPos = new ToolStripMenuItem("위치·크기 초기화");
+            _miCalSq = new ToolStripMenuItem("정사각형 (468×468)");
+            _miCalSq.Click += delegate { EnsureShown("calendar"); _calendarForm.ApplyBounds(_calendarForm.VisualBounds.Left, _calendarForm.Top, 468, 468); };
+            _miCalOrig = new ToolStripMenuItem("기존 위치 (1380, 0)");
+            _miCalOrig.Click += delegate { EnsureShown("calendar"); _calendarForm.ApplyBounds(1380, 0, 540, 422); };
+            _miCalReset = new ToolStripMenuItem("기본 위치 (360, 120)");
+            _miCalReset.Click += delegate { EnsureShown("calendar"); _calendarForm.ApplyBounds(360, 120, 540, 422); };
+
+            _miPos.DropDownItems.Add(_miCalSq);
+            _miPos.DropDownItems.Add(_miCalOrig);
+            _miPos.DropDownItems.Add(_miCalReset);
+
+            _miLang = new ToolStripMenuItem("언어 (Language)");
+            _miLangKo = new ToolStripMenuItem("한국어");
+            _miLangKo.CheckOnClick = false;
+            _miLangKo.Click += delegate { SetLanguage("ko"); };
+            _miLangEn = new ToolStripMenuItem("English");
+            _miLangEn.CheckOnClick = false;
+            _miLangEn.Click += delegate { SetLanguage("en"); };
+            _miLang.DropDownItems.Add(_miLangKo);
+            _miLang.DropDownItems.Add(_miLangEn);
+
+            _miExitAll = new ToolStripMenuItem("종료");
+            _miExitAll.Click += delegate { ExitAll(); };
+
+            menu.Items.Add(_miCalendar);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_miSidePanelMode);
+            menu.Items.Add(_miBringFront);
+            menu.Items.Add(_miRefreshAll);
+            menu.Items.Add(_miTopMostAll);
+            menu.Items.Add(_miLang);
+            menu.Items.Add(_miPos);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_miExitAll);
+
+            _trayIcon = new NotifyIcon();
+            _trayIcon.Text = "구글 캘린더 · 할 일";
+            _trayIcon.Icon = _trayIconObj ?? SystemIcons.Application;
+            _trayIcon.ContextMenuStrip = menu;
+            _trayIcon.Visible = true;
+            _trayIcon.DoubleClick += delegate { BringVisibleToFront(true); };
+            ApplyTrayLanguage();
+        }
+
+        public void SetLanguage(string lang)
+        {
+            string norm = (lang == "en") ? "en" : "ko";
+            Config.lang = norm;
+            SaveConfig();
+            Log("app", "lang=" + norm);
+            ApplyTrayLanguage();
+            SyncTrayChecks();
+            if (_calendarForm != null && !_calendarForm.IsDisposed) _calendarForm.OnLanguageChanged();
+        }
+
+        private void ApplyTrayLanguage()
+        {
+            if (_miCalendar == null) return;
+            bool en = (Config.lang == "en");
+            _miCalendar.Text = en ? "Calendar & Tasks" : "캘린더 · 할 일 (Calendar & Tasks)";
+            _miSidePanelMode.Text = en ? "Tasks Side-by-Side" : "할 일 나란히 보기";
+            _miBringFront.Text = en ? "Bring to Front" : "앞으로 가져오기";
+            _miRefreshAll.Text = en ? "Refresh" : "새로고침";
+            _miTopMostAll.Text = en ? "Always on Top" : "항상 위에 고정";
+            _miLang.Text = en ? "Language" : "언어 (Language)";
+            _miPos.Text = en ? "Reset Position / Size" : "위치·크기 초기화";
+            _miCalSq.Text = en ? "Square (468×468)" : "정사각형 (468×468)";
+            _miCalOrig.Text = en ? "Default Corner (1380, 0)" : "기존 위치 (1380, 0)";
+            _miCalReset.Text = en ? "Reset (360, 120)" : "기본 위치 (360, 120)";
+            _miExitAll.Text = en ? "Quit" : "종료";
+            if (_trayIcon != null) _trayIcon.Text = en ? "Google Calendar & Tasks" : "구글 캘린더 · 할 일";
+        }
+
+        private void EnsureShown(string key)
+        {
+            SetWidgetVisible(key, true);
+        }
+
+        public void SetWidgetVisible(string key, bool visible)
+        {
+            if (key == "calendar" || key == "tasks")
+            {
+                Config.calendar.visible = visible;
+                if (visible) { _calendarForm.Show(); _calendarForm.BringToFront(); }
+                else { _calendarForm.Hide(); }
+            }
+            SaveConfig();
+            Log("app", "visible " + key + "=" + visible);
+            SyncTrayChecks();
+        }
+
+        private void BringVisibleToFront(bool showAllIfNone)
+        {
+            if (!Config.calendar.visible && showAllIfNone)
+            {
+                Config.calendar.visible = true;
+                SaveConfig();
+                SyncTrayChecks();
+            }
+            if (Config.calendar.visible && !_calendarForm.IsDisposed) { _calendarForm.Show(); _calendarForm.BringToFront(); }
+        }
+
+        public void SyncTrayChecks()
+        {
+            if (_miCalendar == null) return;
+            _syncingChecks = true;
+            try
+            {
+                _miCalendar.Checked = Config.calendar.visible;
+                if (_miSidePanelMode != null)
+                    _miSidePanelMode.Checked = (Config.calendar.layoutMode == "B");
+                _miTopMostAll.Checked = Config.calendar.topMost;
+                if (_miLangKo != null) _miLangKo.Checked = (Config.lang != "en");
+                if (_miLangEn != null) _miLangEn.Checked = (Config.lang == "en");
+            }
+            finally
+            {
+                _syncingChecks = false;
+            }
+        }
+
+        public void ExitAll()
+        {
+            if (_exiting) return;
+            _exiting = true;
+            Log("app", "exit_all");
+            SaveConfig();
+
+            SnapWidgetForm[] forms = new SnapWidgetForm[] { _calendarForm };
+            for (int i = 0; i < forms.Length; i++)
+            {
+                if (forms[i] != null && !forms[i].IsDisposed)
+                {
+                    forms[i].AllowClose = true;
+                    try { forms[i].Close(); } catch { }
+                    try { forms[i].Dispose(); } catch { }
+                }
+            }
+            if (_trayIcon != null)
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+                _trayIcon = null;
+            }
+            if (_trayIconObj != null && _trayIconObj != SystemIcons.Application)
+            {
+                _trayIconObj.Dispose();
+                _trayIconObj = null;
+            }
+            if (_formIconObj != null && _formIconObj != SystemIcons.Application)
+            {
+                _formIconObj.Dispose();
+                _formIconObj = null;
+            }
+            ExitThread();
+        }
+
+        private Icon LoadAppIcon(Size preferredSize)
+        {
+            try
+            {
+                string icoPath = Path.Combine(BinDir, "app.ico");
+                if (File.Exists(icoPath))
+                {
+                    return new Icon(icoPath, preferredSize);
+                }
+            }
+            catch { }
+            try
+            {
+                Icon assoc = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                if (assoc != null) return assoc;
+            }
+            catch { }
+            return SystemIcons.Application;
+        }
+
+        private AppConfig LoadConfig()
+        {
+            try
+            {
+                if (File.Exists(ConfigPath))
+                {
+                    string raw = File.ReadAllText(ConfigPath, Encoding.UTF8);
+                    AppConfig cfg = _json.Deserialize<AppConfig>(raw);
+                    if (cfg != null)
+                    {
+                        if (cfg.lang != "en") cfg.lang = "ko";
+                        if (cfg.tasks == null) cfg.tasks = new TasksConfig();
+                        if (cfg.calendar == null) cfg.calendar = new CalendarConfig();
+                        if (cfg.calendar.layoutMode != "A" && cfg.calendar.layoutMode != "B") cfg.calendar.layoutMode = "A";
+                        if (cfg.calendar.activeTab != "calendar" && cfg.calendar.activeTab != "tasks") cfg.calendar.activeTab = "calendar";
+                        if (cfg.calendar.sidePanelWidth < 240) cfg.calendar.sidePanelWidth = 280;
+                        if (cfg.calendar.sidePanelWidth > 420) cfg.calendar.sidePanelWidth = 420;
+                        return cfg;
+                    }
+                }
+            }
+            catch { }
+            return new AppConfig();
+        }
+
+        public void SaveConfig()
+        {
+            lock (_cfgLock)
+            {
+                try
+                {
+                    string raw = _json.Serialize(Config);
+                    File.WriteAllText(ConfigPath, raw, Encoding.UTF8);
+                }
+                catch { }
+            }
+        }
+
+        public void Log(string tag, string msg)
+        {
+            lock (_logLock)
+            {
+                try
+                {
+                    File.AppendAllText(
+                        LogPath,
+                        DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " [" + tag + "] " + msg + Environment.NewLine,
+                        Encoding.UTF8
+                    );
+                }
+                catch { }
+            }
+        }
+    }
+}

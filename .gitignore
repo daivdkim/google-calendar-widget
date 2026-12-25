@@ -1,0 +1,28 @@
+# Personal credentials, tokens, calendars, and caches
+data/
+
+# Edge WebView2 user profile (cookies, cache, sessions)
+userdata/
+
+# Build outputs, downloaded SDK binaries, logs, and local runtime state
+bin/*.exe
+bin/*.dll
+bin/*.log
+bin/*.pdb
+bin/config.json
+bin/*_cache.json
+bin/app.ico
+
+# Packaged releases
+dist/
+
+# Local-only handoff notes (machine-specific paths and PIDs)
+HANDOFF.md
+
+# Editor / OS junk
+.vs/
+*.user
+*.suo
+*.pdb
+Thumbs.db
+.DS_Store

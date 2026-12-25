@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>구글 캘린더 · 할 일</title>
+  <link rel="stylesheet" href="../shared/tokens.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="card">
+    <div id="widgetShell" class="widget-shell">
+    <div class="app-columns">
+      <!-- Primary Column (Calendar or Mode A Tasks) -->
+      <div id="mainCol" class="main-col">
+        <!-- Unified Header (44px, GM3 Light) -->
+        <header id="header" class="header">
+          <div id="calHeaderControls" class="hdr-group">
+            <button id="todayBtn" class="today-btn ripple-host" type="button" data-tip="이번 달로 이동 (T)">오늘</button>
+
+            <button id="prevBtn" class="icon-btn nav-btn" type="button" data-tip="이전 달 (←)" aria-label="이전 달">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+              </svg>
+            </button>
+
+            <button id="nextBtn" class="icon-btn nav-btn" type="button" data-tip="다음 달 (→)" aria-label="다음 달">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="currentColor" d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/>
+              </svg>
+            </button>
+
+            <div id="monthTitle" class="month-title">2026년 12월</div>
+          </div>
+
+          <div id="tasksHeaderControls" class="hdr-group hidden">
+            <button id="listBtn" class="list-btn" type="button">
+              <span id="listTitle" class="list-title">내 할 일 목록</span>
+              <svg id="listCaret" class="list-caret hidden" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="currentColor" d="M7 10l5 5 5-5z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div id="dragArea" class="drag-area"></div>
+
+          <span id="statusBadge" class="status-badge hidden" aria-live="polite"></span>
+
+          <button id="layoutToggleBtn" class="icon-btn layout-btn" type="button" data-tip="할 일 나란히 보기" aria-label="레이아웃 전환">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 16H5V5h9v14zm5 0h-3V5h3v14z"/>
+            </svg>
+          </button>
+
+          <div class="seg" role="tablist" aria-label="캘린더 및 할 일 전환">
+            <button id="segCal" class="seg-btn active" type="button" role="tab" data-tip="캘린더" aria-label="캘린더">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/>
+              </svg>
+            </button>
+            <button id="segTasks" class="seg-btn" type="button" role="tab" data-tip="할 일 (Tasks)" aria-label="할 일">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path fill="currentColor" d="M22 5.18L10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zM12 20c-4.41 0-8-3.59-8-8s3.59-8 8-8c1.57 0 3.04.46 4.28 1.25l1.45-1.45C16.1 2.67 14.13 2 12 2 6.48 2 2 6.48 2 12s4.48 10 10 10c1.73 0 3.36-.44 4.78-1.22l-1.5-1.5C14.28 19.74 13.17 20 12 20zm7-5h-3v2h3v3h2v-3h3v-2h-3v-3h-2v3z"/>
+              </svg>
+            </button>
+          </div>
+
+          <button id="moreBtn" class="icon-btn" type="button" data-tip="옵션 보기" aria-label="옵션 보기">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="currentColor" d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+            </svg>
+          </button>
+
+          <div id="moreMenu" class="more-menu hidden" role="menu">
+            <button id="menuClearDone" class="menu-item" type="button">완료된 할 일 모두 삭제</button>
+            <button id="menuRefresh" class="menu-item" type="button">새로고침</button>
+            <button id="menuLang" class="menu-item" type="button">Language: English</button>
+            <div class="menu-sep"></div>
+            <button id="menuTopMost" class="menu-item" type="button">
+              <span id="menuTopMostLabel">항상 위에 고정</span>
+              <span id="menuTopMostCheck" class="menu-check"></span>
+            </button>
+            <button id="menuSquareSize" class="menu-item" type="button">정사각형 크기 (468×468)</button>
+            <button id="menuSnapOrig" class="menu-item" type="button">기존 위치로 (1380, 0)</button>
+            <button id="menuResetPos" class="menu-item" type="button">기본 위치로</button>
+            <button id="menuHelp" class="menu-item" type="button">도움말</button>
+            <div class="menu-sep"></div>
+            <button id="menuExit" class="menu-item" type="button">종료</button>
+          </div>
+        </header>
+
+        <div id="mainCard" class="cal-card">
+          <div id="calendarPane" class="cal-pane">
+            <main id="calGrid" class="cal-grid" role="grid" aria-label="월간 캘린더"></main>
+          </div>
+          <div id="tasksFullPane" class="tasks-full-pane hidden"></div>
+        </div>
+      </div>
+
+      <!-- Inline Right Column (pre-painted offscreen behind clip while expanding/collapsing) -->
+      <aside id="tasksSidePanel" class="side-panel hidden" aria-label="할 일 패널">
+        <div class="side-hdr">
+          <button id="sideListBtn" class="side-list-btn" type="button">
+            <span id="sideListTitle" class="side-list-title">내 할 일 목록</span>
+            <svg id="sideListCaret" class="list-caret hidden" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path fill="currentColor" d="M7 10l5 5 5-5z"/>
+            </svg>
+          </button>
+          <span id="sideCountBadge" class="side-count-badge">0</span>
+          <div id="sideDragArea" class="drag-area"></div>
+          <button id="sideCloseBtn" class="icon-btn side-close-btn" type="button" data-tip="패널 접기" aria-label="패널 접기">×</button>
+        </div>
+        <div class="side-card">
+          <div id="tasksSideMount" class="tasks-side-mount"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Shared Task List Dropdown Menu -->
+    <div id="listMenu" class="list-menu hidden" role="menu"></div>
+
+    <!-- Single Shared Tasks View Root (moved between #tasksFullPane and #tasksSideMount) -->
+    <div id="tasksViewRoot" class="tasks-view-root hidden">
+      <div class="add-wrap">
+        <button id="tAddBtn" class="add-btn ripple-host" type="button">
+          <span class="add-icon-wrap" aria-hidden="true">
+            <img src="assets/icons/add-task.svg" width="20" height="20" alt="" class="add-icon-img" />
+          </span>
+          <span id="tAddLabel" class="add-label">할 일 추가</span>
+        </button>
+      </div>
+
+      <div id="tScrollArea" class="tasks-scroll">
+        <div id="tAddRow" class="add-row" aria-hidden="true">
+          <div class="add-row-inner">
+            <div class="chk-btn passive" aria-hidden="true">
+              <svg class="chk-svg chk-open-svg" viewBox="0 0 24 24" width="20" height="20">
+                <circle class="chk-ring" cx="12" cy="12" r="8.2" fill="none" stroke="#444746" stroke-width="1.8" />
+              </svg>
+            </div>
+            <input id="tAddInput" class="add-input" type="text" placeholder="제목" autocomplete="off" spellcheck="false" />
+            <input id="tAddDue" class="add-due-input" type="date" title="마감일 (선택)" aria-label="마감일 선택" />
+          </div>
+        </div>
+
+        <div id="tOpenList" class="task-list"></div>
+
+        <div id="tEmptyState" class="empty-state hidden">
+          <img id="tEmptyImg" class="empty-img" src="assets/icons/empty-tasks.svg" alt="" />
+          <div id="tEmptyTitle" class="empty-title">아직 할 일이 없음</div>
+          <div id="tEmptySub" class="empty-sub">할 일을 추가하고 Google Workspace<br />에서 할 일을 추적하세요.</div>
+        </div>
+
+        <!-- Completed Section (no divider line above header, matching real Google Tasks) -->
+        <section id="tDoneSection" class="done-section hidden">
+          <button id="tDoneHeader" class="done-header" type="button" aria-expanded="true">
+            <span class="done-arrow" aria-hidden="true">
+              <svg id="tDoneArrowSvg" viewBox="0 0 24 24" width="20" height="20">
+                <path id="tDoneArrowPath" fill="currentColor" d="M7 10l5 5 5-5z"/>
+              </svg>
+            </span>
+            <span id="tDoneLabel" class="done-label">완료됨(0)</span>
+          </button>
+          <div id="tDoneWrap" class="done-wrap">
+            <div id="tDoneList" class="task-list done-list"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Popover Backdrop -->
+    <div id="backdrop" class="backdrop hidden"></div>
+
+    <!-- Add Event / Add Task Popover -->
+    <div id="addPopover" class="popover add-popover hidden" role="dialog" aria-label="추가">
+      <div class="pop-header">
+        <span id="addDateBadge" class="date-badge">12월 25일 (금)</span>
+        <button id="addCloseX" class="pop-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <div class="pop-tabs" role="tablist">
+        <button id="addTabEv" class="pop-tab active" type="button" role="tab">일정</button>
+        <button id="addTabTk" class="pop-tab" type="button" role="tab">할 일</button>
+      </div>
+      <input id="addTitleInput" class="pop-input pop-title-input" type="text" placeholder="제목 추가" autocomplete="off" spellcheck="false" />
+      <input id="addTimeInput" class="pop-input pop-time-input" type="text" placeholder="시간 (14:00 / 14:00-15:30 / 비우면 종일)" autocomplete="off" spellcheck="false" />
+      <div id="addTaskDueHint" class="add-due-hint hidden">마감일이 선택한 날짜로 설정돼요.</div>
+      <div class="pop-actions">
+        <button id="addCancelBtn" class="btn-ghost" type="button">취소</button>
+        <button id="addSaveBtn" class="btn-primary" type="button">저장</button>
+      </div>
+    </div>
+
+    <!-- Event / Birthday / Task Detail Popover -->
+    <div id="eventPopover" class="popover event-popover hidden" role="dialog" aria-label="상세 정보">
+      <div class="pop-header">
+        <span id="evDot" class="ev-dot" aria-hidden="true"></span>
+        <span id="evTitle" class="ev-pop-title"></span>
+        <button id="evCloseX" class="pop-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <div id="evTimeLine" class="ev-time-line"></div>
+      <div id="evRecBadge" class="ev-rec-badge hidden">반복 일정 (이 회차만 삭제)</div>
+      <div class="pop-actions">
+        <button id="evDeleteBtn" class="btn-danger" type="button">삭제</button>
+        <button id="evToggleTaskBtn" class="btn-tonal hidden" type="button">완료 처리</button>
+        <button id="evCloseBtn" class="btn-ghost" type="button">닫기</button>
+      </div>
+    </div>
+
+    <!-- Day Overflow Popover -->
+    <div id="dayPopover" class="popover day-popover hidden" role="dialog" aria-label="날짜 일정 목록">
+      <div class="pop-header">
+        <span id="dayPopTitle" class="day-pop-title"></span>
+        <button id="dayCloseX" class="pop-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <div id="dayPopList" class="day-pop-list"></div>
+      <div class="pop-actions">
+        <button id="dayAddBtn" class="btn-primary btn-sm" type="button">+ 추가</button>
+      </div>
+    </div>
+
+    <!-- Help Popover -->
+    <div id="helpPopover" class="popover help-popover hidden" role="dialog" aria-label="도움말">
+      <div class="pop-header">
+        <span id="helpTitle" class="day-pop-title">구글 캘린더 · 할 일 도움말</span>
+        <button id="helpCloseX" class="pop-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <div id="helpBody" class="help-body">
+        <div><b>나란히 보기</b> — 상단 분할 아이콘으로 캘린더와 할 일을 함께 표시</div>
+        <div><b>날짜 빈 칸 클릭</b> — 새 일정 또는 마감일 있는 할 일 추가</div>
+        <div><b>달력 할 일 칩</b> — 작은 동그라미 클릭 시 즉시 완료/해제</div>
+        <div><b>할 일 연속 입력</b> — <code>Enter</code>로 계속 추가, 제목 클릭으로 수정</div>
+        <div><b>단축키</b> — <code>←</code> / <code>→</code> 월 이동, <code>T</code> 오늘, <code>Esc</code> 닫기</div>
+        <div><b>창 이동 / 크기</b> — 상단 빈 공간 끌기, 우·하단 모서리 끌기</div>
+      </div>
+      <div class="pop-footer-meta">
+        <span id="helpSyncMeta">동기화 정보 없음</span>
+        <button id="helpCloseBtn" class="btn-ghost" type="button">닫기</button>
+      </div>
+    </div>
+
+    <!-- Snackbar Toast -->
+    <div id="snack" class="snack hidden" role="status" aria-live="polite">
+      <span id="snackText" class="snack-text"></span>
+      <button id="snackUndo" class="snack-undo hidden" type="button">실행 취소</button>
+    </div>
+
+    <!-- Material 3 Dark Pill Tooltip -->
+    <div id="gTip" class="g-tip" role="tooltip" aria-hidden="true"></div>
+
+    <!-- Resize Grips -->
+    <div id="resizeRight" class="resize-right"></div>
+    <div id="resizeBottom" class="resize-bottom"></div>
+    <div id="resizeCorner" class="resize-corner"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
