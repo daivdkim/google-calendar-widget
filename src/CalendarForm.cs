@@ -12,6 +12,7 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Win32;
 
 namespace GoogleCalendarWidget
 {
@@ -79,6 +80,78 @@ namespace GoogleCalendarWidget
         protected override int VisualInsetRight
         {
             get { return (!_isExpanded && !_anchorRight) ? GetSideW() : 0; }
+        }
+
+        public static void ClampVisibleBoundsToWorkAreas(Rectangle[] workAreas, Rectangle primaryWa, ref int visX, ref int visY, ref int baseW, ref int baseH)
+        {
+            baseW = Math.Max(360, baseW);
+            baseH = Math.Max(300, baseH);
+
+            Rectangle targetWa = primaryWa;
+            long bestArea = 0;
+            if (workAreas != null && workAreas.Length > 0)
+            {
+                Rectangle cur = new Rectangle(visX, visY, baseW, baseH);
+                for (int i = 0; i < workAreas.Length; i++)
+                {
+                    Rectangle inter = Rectangle.Intersect(cur, workAreas[i]);
+                    long area = (long)Math.Max(0, inter.Width) * (long)Math.Max(0, inter.Height);
+                    if (area > bestArea)
+                    {
+                        bestArea = area;
+                        targetWa = workAreas[i];
+                    }
+                }
+            }
+
+            if (targetWa.Width > 0) baseW = Math.Min(baseW, Math.Max(360, targetWa.Width));
+            if (targetWa.Height > 0) baseH = Math.Min(baseH, Math.Max(300, targetWa.Height));
+
+            if (bestArea == 0)
+            {
+                visX = Math.Max(targetWa.Left, targetWa.Right - baseW);
+                visY = targetWa.Top;
+            }
+            else
+            {
+                if (visX < targetWa.Left) visX = targetWa.Left;
+                if (visX + baseW > targetWa.Right) visX = Math.Max(targetWa.Left, targetWa.Right - baseW);
+                if (visY < targetWa.Top) visY = targetWa.Top;
+                if (visY + baseH > targetWa.Bottom) visY = Math.Max(targetWa.Top, targetWa.Bottom - baseH);
+            }
+        }
+
+        private static void ClampVisibleBoundsToScreens(ref int visX, ref int visY, ref int baseW, ref int baseH)
+        {
+            Screen[] screens = Screen.AllScreens;
+            Rectangle[] areas = new Rectangle[screens.Length];
+            for (int i = 0; i < screens.Length; i++) areas[i] = screens[i].WorkingArea;
+            Rectangle primary = Screen.PrimaryScreen != null ? Screen.PrimaryScreen.WorkingArea : new Rectangle(0, 0, 1280, 720);
+            ClampVisibleBoundsToWorkAreas(areas, primary, ref visX, ref visY, ref baseW, ref baseH);
+        }
+
+        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated) return;
+            try
+            {
+                this.BeginInvoke((MethodInvoker)delegate
+                {
+                    if (this.IsDisposed || _initializing) return;
+                    CalendarConfig cfg = _app.Config.calendar;
+                    int x = cfg.x;
+                    int y = cfg.y;
+                    int w = Math.Max(360, cfg.w);
+                    int h = Math.Max(300, cfg.h);
+                    ClampVisibleBoundsToScreens(ref x, ref y, ref w, ref h);
+                    if (x != cfg.x || y != cfg.y || w != cfg.w || h != cfg.h)
+                    {
+                        _app.Log("calendar", "display_changed_clamp from=(" + cfg.x + "," + cfg.y + "," + cfg.w + "x" + cfg.h + ") to=(" + x + "," + y + "," + w + "x" + h + ")");
+                        ApplyBounds(x, y, w, h);
+                    }
+                });
+            }
+            catch { }
         }
 
         private void ComputeBackingBounds(int visX, int visY, int baseW, int baseH, out int formX, out int formW, out bool anchorRight)
@@ -156,8 +229,19 @@ namespace GoogleCalendarWidget
             WebBgColor = Color.Transparent;
 
             CalendarConfig cfg = _app.Config.calendar;
+            int visX = cfg.x;
+            int visY = cfg.y;
             int baseW = Math.Max(360, cfg.w);
             int baseH = Math.Max(300, cfg.h);
+            ClampVisibleBoundsToScreens(ref visX, ref visY, ref baseW, ref baseH);
+            if (visX != cfg.x || visY != cfg.y || baseW != cfg.w || baseH != cfg.h)
+            {
+                _app.Log("calendar", "clamped_init from=(" + cfg.x + "," + cfg.y + "," + cfg.w + "x" + cfg.h + ") to=(" + visX + "," + visY + "," + baseW + "x" + baseH + ")");
+                cfg.x = visX;
+                cfg.y = visY;
+                cfg.w = baseW;
+                cfg.h = baseH;
+            }
             int sideW = GetSideW();
             bool wantExpanded = (cfg.layoutMode == "B" && cfg.sideOpen);
 
@@ -168,10 +252,10 @@ namespace GoogleCalendarWidget
                 int formX;
                 int formW;
                 bool anchorRight;
-                ComputeBackingBounds(cfg.x, cfg.y, baseW, baseH, out formX, out formW, out anchorRight);
+                ComputeBackingBounds(visX, visY, baseW, baseH, out formX, out formW, out anchorRight);
                 _anchorRight = anchorRight;
                 _isExpanded = wantExpanded;
-                this.Bounds = new Rectangle(formX, cfg.y, formW, baseH);
+                this.Bounds = new Rectangle(formX, visY, formW, baseH);
                 this.MinimumSize = new Size(360 + sideW, 300);
             }
             finally
@@ -197,6 +281,7 @@ namespace GoogleCalendarWidget
             _app.Log("calendar", "init x=" + cfg.x + " y=" + cfg.y + " baseW=" + baseW + " h=" + baseH + " backX=" + this.Left + " backW=" + this.Width + " anchorRight=" + _anchorRight + " mode=" + cfg.layoutMode + " tab=" + cfg.activeTab + " sideOpen=" + cfg.sideOpen + " topMost=" + this.TopMost);
 
             this.Load += OnWidgetLoad;
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         }
 
         public void OnLanguageChanged()
@@ -328,6 +413,7 @@ namespace GoogleCalendarWidget
             CalendarConfig cfg = _app.Config.calendar;
             int baseW = Math.Max(360, visW);
             int baseH = Math.Max(300, visH);
+            ClampVisibleBoundsToScreens(ref visX, ref visY, ref baseW, ref baseH);
             cfg.x = visX;
             cfg.y = visY;
             cfg.w = baseW;
@@ -388,6 +474,7 @@ namespace GoogleCalendarWidget
 
         protected override void OnWidgetShutdown()
         {
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             StopRgnTimer();
             if (_rgnFallbackTimer != null) { try { _rgnFallbackTimer.Dispose(); } catch { } _rgnFallbackTimer = null; }
             _tasksService.Stop();
@@ -527,13 +614,11 @@ namespace GoogleCalendarWidget
                 {
                     ApplyBounds(this.Left + VisualInsetLeft, this.Top, 468, 468);
                 }
-                else if (type == "snapOriginalPos")
+                else if (type == "snapOriginalPos" || type == "resetPos")
                 {
-                    ApplyBounds(1380, 0, 540, 422);
-                }
-                else if (type == "resetPos")
-                {
-                    ApplyBounds(360, 120, 540, 422);
+                    int dx, dy, dw, dh;
+                    GoogleCalendarApp.ComputeDefaultCalendarBounds(Screen.FromControl(this).WorkingArea, out dx, out dy, out dw, out dh);
+                    ApplyBounds(dx, dy, dw, dh);
                 }
                 else if (type == "animSettled")
                 {

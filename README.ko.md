@@ -23,7 +23,7 @@ Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 
 [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 `.zip`을 내려받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
 
 ```shell
-# GoogleCalendarWidget-v1.2.0-win-x64.zip 압축 해제 후:
+# GoogleCalendarWidget-v1.2.1-win-x64.zip 압축 해제 후:
 launch.cmd
 ```
 
@@ -135,7 +135,7 @@ gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-win-x64.zip --title "v
 | `calendar.sideOpen` | `Boolean` | `true` | B 모드에서 우측 할 일 패널 펼침 여부 |
 | `calendar.sidePanelWidth` | `Number` (`240`~`420`) | `280` | 우측 할 일 패널 너비(px) |
 | `calendar.gridMode` | `String` (`"auto"` \| `"only"` \| `"fixed6"`) | `"auto"` | 달력 표시 방식 (`자동 5~6줄` / `월말까지만` / `6주 고정`) |
-| `calendar.x`, `y`, `w`, `h` | `Number` | `1380`, `0`, `540`, `422` | 저장된 창 위치 및 기본 크기(px) |
+| `calendar.x`, `y`, `w`, `h` | `Number` | 주 모니터 우상단 자동 배치, `540×435` | 저장된 창 위치 및 기본 크기(px, 화면 밖이면 자동 보정) |
 | `calendar.topMost` / `visible` | `Boolean` | `false` / `true` | 항상 위 고정 / 시작 시 표시 여부 |
 
 ## 기여 (Contributing)

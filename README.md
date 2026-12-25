@@ -23,7 +23,7 @@ A fast, minimal desktop widget that brings **Google Calendar** and **Google Task
 Download the latest release archive from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases), extract it to a permanent folder, and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
 
 ```shell
-# Extract GoogleCalendarWidget-v1.2.0-win-x64.zip to a folder of your choice, then:
+# Extract GoogleCalendarWidget-v1.2.1-win-x64.zip to a folder of your choice, then:
 launch.cmd
 ```
 
@@ -169,9 +169,9 @@ Controls which rows are shown in the monthly calendar grid: `"auto"` (5–6 rows
 
 #### `calendar.x`, `calendar.y`, `calendar.w`, `calendar.h`
 Type: `Number`  
-Default: `1380`, `0`, `540`, `422`
+Default: Auto-positioned at top-right of primary screen, `540×435`
 
-Saved window position and base size in screen pixels.
+Saved window position and base size in screen pixels. Automatically clamped inside the visible work area if a saved position becomes off-screen after changing resolution or unplugging a monitor.
 
 #### `calendar.topMost` / `calendar.visible`
 Type: `Boolean`  
@@ -190,10 +190,6 @@ Example `bin\config.json`:
     "sideOpen": true,
     "sidePanelWidth": 280,
     "gridMode": "auto",
-    "x": 1380,
-    "y": 0,
-    "w": 540,
-    "h": 422,
     "topMost": false,
     "visible": true
   }

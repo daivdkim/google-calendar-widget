@@ -41,7 +41,7 @@ namespace GoogleCalendarWidget
         public string gridMode = "auto"; // "auto" | "only" | "fixed6"
         public CalendarConfig()
         {
-            x = 1380; y = 0; w = 540; h = 422;
+            x = int.MinValue; y = int.MinValue; w = 540; h = 435;
         }
     }
 
@@ -247,11 +247,8 @@ namespace GoogleCalendarWidget
             _miCalReset.Click += delegate
             {
                 EnsureShown("calendar");
-                Rectangle wa = Screen.FromControl(_calendarForm).WorkingArea;
-                int w = 540;
-                int h = 435;
-                int x = Math.Max(wa.Left, wa.Right - w);
-                int y = wa.Top;
+                int x, y, w, h;
+                ComputeDefaultCalendarBounds(Screen.FromControl(_calendarForm).WorkingArea, out x, out y, out w, out h);
                 _calendarForm.ApplyBounds(x, y, w, h);
             };
 
@@ -460,8 +457,17 @@ namespace GoogleCalendarWidget
             return SystemIcons.Application;
         }
 
+        public static void ComputeDefaultCalendarBounds(Rectangle wa, out int x, out int y, out int w, out int h)
+        {
+            w = Math.Min(540, Math.Max(360, wa.Width - 24));
+            h = Math.Min(435, Math.Max(300, wa.Height - 24));
+            x = Math.Max(wa.Left, wa.Right - w);
+            y = wa.Top;
+        }
+
         private AppConfig LoadConfig()
         {
+            Rectangle primaryWa = Screen.PrimaryScreen != null ? Screen.PrimaryScreen.WorkingArea : new Rectangle(0, 0, 1280, 720);
             try
             {
                 if (File.Exists(ConfigPath))
@@ -478,12 +484,28 @@ namespace GoogleCalendarWidget
                         if (cfg.calendar.sidePanelWidth < 240) cfg.calendar.sidePanelWidth = 280;
                         if (cfg.calendar.sidePanelWidth > 420) cfg.calendar.sidePanelWidth = 420;
                         if (cfg.calendar.gridMode != "only" && cfg.calendar.gridMode != "fixed6") cfg.calendar.gridMode = "auto";
+                        if (cfg.calendar.x == int.MinValue || cfg.calendar.y == int.MinValue)
+                        {
+                            int dx, dy, dw, dh;
+                            ComputeDefaultCalendarBounds(primaryWa, out dx, out dy, out dw, out dh);
+                            cfg.calendar.x = dx;
+                            cfg.calendar.y = dy;
+                            if (cfg.calendar.w < 360) cfg.calendar.w = dw;
+                            if (cfg.calendar.h < 300) cfg.calendar.h = dh;
+                        }
                         return cfg;
                     }
                 }
             }
             catch { }
-            return new AppConfig();
+            AppConfig fresh = new AppConfig();
+            int fx, fy, fw, fh;
+            ComputeDefaultCalendarBounds(primaryWa, out fx, out fy, out fw, out fh);
+            fresh.calendar.x = fx;
+            fresh.calendar.y = fy;
+            fresh.calendar.w = fw;
+            fresh.calendar.h = fh;
+            return fresh;
         }
 
         private const string RUN_REG_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";

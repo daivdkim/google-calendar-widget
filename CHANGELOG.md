@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-26
+
+### Fixed
+- **Adaptive initial window positioning**: removed the hardcoded `(1380, 0)` startup coordinate so first-run launches now position the widget (and its Google Account Setup modal) inside `Screen.PrimaryScreen.WorkingArea` at the top-right corner (`540×435`, scaled down if needed) on `1366×768`, `1440×900`, `1536×864`, and all other laptop displays.
+- **Off-screen recovery & display-change clamping**: startup, `ApplyBounds`, and `SystemEvents.DisplaySettingsChanged` now clamp off-screen or partially clipped saved coordinates back inside the active monitor's work area (handling smaller screens and unplugged external monitors while keeping valid multi-monitor placements intact).
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
