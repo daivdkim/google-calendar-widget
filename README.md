@@ -102,6 +102,7 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 
 ## Features
 
+- **Real-time two-way sync**: events and tasks created or checked off on your desktop automatically sync via your Google account with Google Calendar & Tasks on web and mobile (Android / iOS)
 - **Unified Calendar & Tasks view** with two modes: tab switcher (**A**) and collapsible side panel (**B**)
 - **Zero-flicker expand/collapse animation** using a constant-size transparent backing window + `SetWindowRgn` click-through clipping
 - **Magnetic snapping** to screen work-area edges and compatible sibling desktop widgets

@@ -98,6 +98,7 @@ gh release create v1.0.1 dist\GoogleCalendarWidget-v1.0.1-win-x64.zip --title "v
 
 ## 주요 기능 (Features)
 
+- **실시간 양방향 동기화**: 바탕화면에서 등록·완료한 일정과 할 일이 구글 계정을 통해 웹과 모바일(Android / iOS) Google Calendar · Tasks 앱에도 자동으로 연동됩니다
 - **캘린더 · 할 일 통합 위젯**: 탭 전환형(**A**) / 우측 접이식 패널형(**B**) 지원
 - **깜빡임 없는 펼침/접힘 애니메이션**: 고정 크기 투명 창 + `SetWindowRgn` 클릭 통과 클리핑
 - **자석 스냅**: 모니터 작업 영역 테두리 및 호환 형제 위젯 경계에 자연스럽게 부착
