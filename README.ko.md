@@ -9,6 +9,10 @@
 
 Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 패널 펼침/접힘 애니메이션, 자석 스냅 기능을 갖춘 Windows 바탕화면 위젯입니다. 모든 데이터는 별도 중계 서버 없이 사용자 PC에서만 처리됩니다.
 
+<p align="center">
+  <img src="docs/preview-ko.png" alt="Google Calendar Desktop Widget 미리보기 (캘린더 · 할 일 나란히 보기)" width="840" />
+</p>
+
 ## 설치 / 시작하기 (Installing / Getting started)
 
 **요구 사항**

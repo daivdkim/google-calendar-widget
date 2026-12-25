@@ -9,6 +9,10 @@
 
 A fast, minimal desktop widget that brings **Google Calendar** and **Google Tasks** directly to your Windows desktop with a Material 3 (GM3 Light) design, click-through transparent backing, smooth panel animations, and magnetic window snapping. Everything runs locally on your machine with no telemetry or intermediary servers.
 
+<p align="center">
+  <img src="docs/preview.png" alt="Google Calendar Desktop Widget preview (Calendar and Tasks side-by-side)" width="840" />
+</p>
+
 ## Installing / Getting started
 
 **Requirements**
