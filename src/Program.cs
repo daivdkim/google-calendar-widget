@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -48,6 +49,7 @@ namespace GoogleCalendarWidget
     public class AppConfig
     {
         public string lang = "ko"; // "ko" | "en"
+        public string skippedUpdateVersion = "";
         public TasksConfig tasks = new TasksConfig();
         public CalendarConfig calendar = new CalendarConfig();
     }
@@ -135,6 +137,7 @@ namespace GoogleCalendarWidget
         private ToolStripMenuItem _miGridAuto;
         private ToolStripMenuItem _miGridOnly;
         private ToolStripMenuItem _miGridFixed6;
+        private ToolStripMenuItem _miCheckUpdate;
         private ToolStripMenuItem _miAuth;
         private ToolStripMenuItem _miExitAll;
         private bool _syncingChecks = false;
@@ -279,6 +282,15 @@ namespace GoogleCalendarWidget
             _miGridMode.DropDownItems.Add(_miGridOnly);
             _miGridMode.DropDownItems.Add(_miGridFixed6);
 
+            _miCheckUpdate = new ToolStripMenuItem("업데이트 확인");
+            _miCheckUpdate.Click += delegate
+            {
+                if (_calendarForm != null && !_calendarForm.IsDisposed)
+                {
+                    _calendarForm.CheckForUpdatesNow(true);
+                }
+            };
+
             _miAuth = new ToolStripMenuItem("Google 계정 연결...");
             _miAuth.Click += delegate
             {
@@ -303,6 +315,7 @@ namespace GoogleCalendarWidget
             menu.Items.Add(_miPos);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(_miAuth);
+            menu.Items.Add(_miCheckUpdate);
             menu.Items.Add(_miExitAll);
 
             _trayIcon = new NotifyIcon();
@@ -312,6 +325,32 @@ namespace GoogleCalendarWidget
             _trayIcon.Visible = true;
             _trayIcon.DoubleClick += delegate { BringVisibleToFront(true); };
             ApplyTrayLanguage();
+        }
+
+        public static string GetAppVersion()
+        {
+            try
+            {
+                Assembly asm = Assembly.GetExecutingAssembly();
+                object[] attrs = asm.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false);
+                if (attrs != null && attrs.Length > 0)
+                {
+                    string v = UpdateChecker.NormalizeVersion(((AssemblyInformationalVersionAttribute)attrs[0]).InformationalVersion);
+                    if (!string.IsNullOrEmpty(v)) return v;
+                }
+                Version ver = asm.GetName().Version;
+                if (ver != null) return ver.Major + "." + ver.Minor + "." + Math.Max(0, ver.Build);
+            }
+            catch { }
+            return "1.0.0";
+        }
+
+        public void SetSkippedUpdateVersion(string version)
+        {
+            string norm = UpdateChecker.NormalizeVersion(version);
+            Config.skippedUpdateVersion = norm;
+            SaveConfig();
+            Log("app", "skip_update_version=" + norm);
         }
 
         public void SetLanguage(string lang)
@@ -344,6 +383,7 @@ namespace GoogleCalendarWidget
             _miCalSq.Text = en ? "Square (468×468)" : "정사각형 (468×468)";
             _miCalReset.Text = en ? "Default Position & Size" : "기본 위치·크기";
             if (_miAuth != null) _miAuth.Text = en ? "Google Account Setup..." : "Google 계정 연결...";
+            if (_miCheckUpdate != null) _miCheckUpdate.Text = en ? "Check for Updates" : "업데이트 확인";
             _miExitAll.Text = en ? "Quit" : "종료";
             if (_trayIcon != null) _trayIcon.Text = en ? "Google Calendar & Tasks" : "구글 캘린더 · 할 일";
         }

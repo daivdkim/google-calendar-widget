@@ -32,6 +32,7 @@ namespace GoogleCalendarWidget
 
         private readonly GoogleCalendarApp _app;
         private readonly TasksService _tasksService;
+        private readonly UpdateChecker _updateChecker;
         private readonly string _wwwDir;
         private readonly string _dataDir;
         private readonly string _clientSecretPath;
@@ -63,6 +64,8 @@ namespace GoogleCalendarWidget
         private bool _initializing = true;
 
         private System.Windows.Forms.Timer _rgnFallbackTimer;
+        private System.Windows.Forms.Timer _updateStartTimer;
+        private System.Windows.Forms.Timer _updateTimer;
         private int _animSeq = 0;
         private bool _rgnClipped = false;
         private Rectangle _lastRgnRect = Rectangle.Empty;
@@ -204,6 +207,7 @@ namespace GoogleCalendarWidget
         {
             _app = app;
             _tasksService = new TasksService(_app, OnTasksStateChanged);
+            _updateChecker = new UpdateChecker(_app);
             _json.MaxJsonLength = 16 * 1024 * 1024;
             _wwwDir = Path.Combine(_app.WwwDir, "calendar");
             _dataDir = Path.Combine(_app.DataDir, "calendar");
@@ -278,6 +282,23 @@ namespace GoogleCalendarWidget
                 }
             };
 
+            _updateStartTimer = new System.Windows.Forms.Timer();
+            _updateStartTimer.Interval = 5000;
+            _updateStartTimer.Tick += delegate
+            {
+                _updateStartTimer.Stop();
+                CheckForUpdatesNow(false);
+            };
+            _updateStartTimer.Start();
+
+            _updateTimer = new System.Windows.Forms.Timer();
+            _updateTimer.Interval = 6 * 60 * 60 * 1000;
+            _updateTimer.Tick += delegate
+            {
+                CheckForUpdatesNow(false);
+            };
+            _updateTimer.Start();
+
             _app.Log("calendar", "init x=" + cfg.x + " y=" + cfg.y + " baseW=" + baseW + " h=" + baseH + " backX=" + this.Left + " backW=" + this.Width + " anchorRight=" + _anchorRight + " mode=" + cfg.layoutMode + " tab=" + cfg.activeTab + " sideOpen=" + cfg.sideOpen + " topMost=" + this.TopMost);
 
             this.Load += OnWidgetLoad;
@@ -296,6 +317,41 @@ namespace GoogleCalendarWidget
             RefreshHolidayCacheAsync(true);
             RefreshBirthdaysAsync(true);
             _tasksService.RefreshNow();
+        }
+
+        public void CheckForUpdatesNow(bool manual)
+        {
+            if (manual)
+            {
+                _app.SetWidgetVisible("calendar", true);
+            }
+            string curVer = GoogleCalendarApp.GetAppVersion();
+            string skippedVer = _app.Config.skippedUpdateVersion ?? "";
+            _updateChecker.CheckAsync(manual, curVer, skippedVer, delegate(Dictionary<string, object> upd)
+            {
+                PostUpdateState(upd);
+            });
+        }
+
+        private void PostUpdateState(Dictionary<string, object> upd)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated) return;
+            try
+            {
+                this.BeginInvoke((MethodInvoker)delegate
+                {
+                    if (!_webReady || !_jsReady || _webView == null || _webView.CoreWebView2 == null) return;
+                    try
+                    {
+                        Dictionary<string, object> msg = new Dictionary<string, object>();
+                        msg["type"] = "updateState";
+                        msg["update"] = upd;
+                        _webView.CoreWebView2.PostWebMessageAsJson(_json.Serialize(msg));
+                    }
+                    catch { }
+                });
+            }
+            catch { }
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -477,6 +533,8 @@ namespace GoogleCalendarWidget
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             StopRgnTimer();
             if (_rgnFallbackTimer != null) { try { _rgnFallbackTimer.Dispose(); } catch { } _rgnFallbackTimer = null; }
+            if (_updateStartTimer != null) { try { _updateStartTimer.Stop(); _updateStartTimer.Dispose(); } catch { } _updateStartTimer = null; }
+            if (_updateTimer != null) { try { _updateTimer.Stop(); _updateTimer.Dispose(); } catch { } _updateTimer = null; }
             _tasksService.Stop();
             _app.Log("calendar", "exit");
         }
@@ -715,6 +773,17 @@ namespace GoogleCalendarWidget
                     {
                         try { System.Diagnostics.Process.Start(url); } catch { }
                     }
+                }
+                else if (type == "checkUpdate")
+                {
+                    CheckForUpdatesNow(true);
+                }
+                else if (type == "skipUpdateVersion")
+                {
+                    string ver = msg.ContainsKey("version") ? Convert.ToString(msg["version"]) : "";
+                    _app.SetSkippedUpdateVersion(ver);
+                    Dictionary<string, object> upd = _updateChecker.BuildCurrentPayload(GoogleCalendarApp.GetAppVersion(), _app.Config.skippedUpdateVersion, false, true);
+                    PostUpdateState(upd);
                 }
                 else if (type == "exit")
                 {
@@ -1267,6 +1336,7 @@ namespace GoogleCalendarWidget
                 payload["feedMtime"] = feedMtime;
                 payload["config"] = cfg;
                 payload["auth"] = (_app.Auth != null) ? _app.Auth.GetStatusPayload() : new Dictionary<string, object>();
+                payload["update"] = _updateChecker.BuildCurrentPayload(GoogleCalendarApp.GetAppVersion(), _app.Config.skippedUpdateVersion, false, true);
                 payload["tasks"] = _tasksService.BuildStatePayload();
 
                 string jsonStr = _json.Serialize(payload);

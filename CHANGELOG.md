@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
+### Added
+- **Update notifications** (`UpdateChecker.cs`): quietly checks `releases/latest` on GitHub once on startup and once every 24 hours (no telemetry, silent offline fallback).
+- **Header update pill & Update Available modal**: shows a compact `↑ vX.Y.Z` pill in the header when a newer version is available, opening a GM3 Light modal with version diff, parsed release notes, **Open Release Page ↗**, **Skip this version** (`skippedUpdateVersion` persisted in `config.json`), and **Later**.
+- **Manual update check menu items**: added **Check for Updates / 업데이트 확인** to both the in-widget **`⋮`** menu and the system tray menu (shows an "up to date" snackbar when already current).
+- **Windows Installer (`setup.exe`)**: added Inno Setup 6 installer (`installer/GoogleCalendarWidget.iss`, `scripts/package-installer.ps1`) with custom GM3 Light wizard branding, Korean/English UI, per-user install under `%LOCALAPPDATA%\Programs\GoogleCalendarWidget`, safe in-place upgrades preserving user data, and uninstall keep-data default.
+
 ## [1.2.3] - 2026-12-26
 
 ### Fixed

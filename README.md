@@ -23,13 +23,13 @@ A fast, minimal desktop widget that brings **Google Calendar** and **Google Task
 Download the latest release from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases):
 
 #### Option 1 — Windows Installer (`setup.exe`, Recommended)
-Run `GoogleCalendarWidget-v1.2.3-setup.exe`. It installs per-user under `%LOCALAPPDATA%\Programs\GoogleCalendarWidget` (no administrator rights required), creates a Start Menu shortcut (plus an optional Desktop shortcut), and supports seamless in-place updates that preserve `bin\config.json`, `data\`, and `userdata\`. When uninstalling, you can choose whether to keep or remove your saved login and settings (defaults to **Keep**).
+Run `GoogleCalendarWidget-v1.3.0-setup.exe`. It installs per-user under `%LOCALAPPDATA%\Programs\GoogleCalendarWidget` (no administrator rights required), creates a Start Menu shortcut (plus an optional Desktop shortcut), and supports seamless in-place updates that preserve `bin\config.json`, `data\`, and `userdata\`. When uninstalling, you can choose whether to keep or remove your saved login and settings (defaults to **Keep**).
 
 #### Option 2 — Portable ZIP (`win-x64.zip`)
-Extract `GoogleCalendarWidget-v1.2.3-win-x64.zip` to a permanent folder and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
+Extract `GoogleCalendarWidget-v1.3.0-win-x64.zip` to a permanent folder and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
 
 ```shell
-# Extract GoogleCalendarWidget-v1.2.3-win-x64.zip to a folder of your choice, then:
+# Extract GoogleCalendarWidget-v1.3.0-win-x64.zip to a folder of your choice, then:
 launch.cmd
 ```
 
@@ -98,7 +98,7 @@ No Visual Studio solution is required — the widget compiles directly with the 
 build.cmd
 ```
 
-This compiles `src\AssemblyInfo.cs`, `src\GoogleAuthService.cs`, `src\Program.cs`, `src\SnapWidgetForm.cs`, `src\TasksService.cs`, and `src\CalendarForm.cs` into `bin\GoogleCalendarWidget.exe`. Because it targets `csc.exe` 4.0, keep all C# source files compatible with **C# 5 syntax** (avoid `?.`, string interpolation `$""`, and expression-bodied members).
+This compiles `src\AssemblyInfo.cs`, `src\GoogleAuthService.cs`, `src\UpdateChecker.cs`, `src\Program.cs`, `src\SnapWidgetForm.cs`, `src\TasksService.cs`, and `src\CalendarForm.cs` into `bin\GoogleCalendarWidget.exe`. Because it targets `csc.exe` 4.0, keep all C# source files compatible with **C# 5 syntax** (avoid `?.`, string interpolation `$""`, and expression-bodied members).
 
 Changes under `www\` (HTML/CSS/JS/SVG) do not require a rebuild — restart `GoogleCalendarWidget.exe` to apply them.
 
@@ -135,7 +135,8 @@ gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-setup.exe dist\GoogleC
 - **Unified OAuth 2.0 single sign-in & DPAPI encryption**: in-widget setup modal, loopback `127.0.0.1` PKCE login, and Windows DPAPI (`CurrentUser`) token encryption — zero telemetry, strictly local
 - **Bilingual UI**: instant **English / Korean** switching with locale-appropriate public holiday feeds
 - **Google Contacts birthdays**: displayed automatically (read-only)
-- **System tray & menu controls**: show/hide, layout mode, calendar grid mode, always-on-top, **Start with Windows**, language, position reset, Google Account Setup, exit
+- **Update notifications**: checks GitHub Releases once daily (no telemetry), showing a subtle header pill (`↑ vX.Y.Z`), bilingual Update Available modal with release notes & skip option, and manual **Check for Updates** in both `⋮` and tray menus
+- **System tray & menu controls**: show/hide, layout mode, calendar grid mode, always-on-top, **Start with Windows**, language, position reset, Google Account Setup, check for updates, exit
 
 ## Configuration
 

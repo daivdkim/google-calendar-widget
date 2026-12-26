@@ -46,6 +46,10 @@
 
           <span id="statusBadge" class="status-badge hidden" aria-live="polite"></span>
 
+          <button id="updatePill" class="update-pill hidden" type="button" aria-label="새 버전 업데이트">
+            <span>↑</span><span id="updatePillVer"></span>
+          </button>
+
           <button id="layoutToggleBtn" class="icon-btn layout-btn" type="button" data-tip="할 일 나란히 보기" aria-label="레이아웃 전환">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 16H5V5h9v14zm5 0h-3V5h3v14z"/>
@@ -94,6 +98,7 @@
             </div>
             <button id="menuSquareSize" class="menu-item" type="button">정사각형 크기 (468×468)</button>
             <button id="menuAuthSetup" class="menu-item" type="button">Google 계정 연결...</button>
+            <button id="menuCheckUpdate" class="menu-item" type="button">업데이트 확인</button>
             <button id="menuHelp" class="menu-item" type="button">도움말</button>
             <div class="menu-sep"></div>
             <button id="menuExit" class="menu-item" type="button">종료</button>
@@ -326,6 +331,35 @@
           <button id="authDisconnectBtn" class="btn-ghost danger hidden" type="button">통합 연결 해제</button>
           <span class="auth-spacer"></span>
           <button id="authDoneBtn" class="btn-ghost" type="button">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Update Available Modal -->
+    <div id="updateOverlay" class="upd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+      <div class="upd-card">
+        <div class="upd-hdr">
+          <div class="upd-hdr-left">
+            <span class="upd-badge" aria-hidden="true">↑</span>
+            <div class="upd-hdr-text">
+              <div id="updTitle" class="upd-title">새 버전이 있어요</div>
+              <div id="updVerPill" class="upd-ver-pill"></div>
+            </div>
+          </div>
+          <button id="updCloseBtn" class="icon-btn auth-close-btn" type="button" aria-label="닫기">×</button>
+        </div>
+
+        <div class="upd-notes-box">
+          <div id="updNotesTitle" class="upd-notes-title">주요 변경 사항</div>
+          <ul id="updNotesList" class="upd-notes-list"></ul>
+        </div>
+
+        <button id="updOpenBtn" class="upd-open-btn" type="button">다운로드 페이지 열기 ↗</button>
+        <div id="updHint" class="upd-hint">setup.exe를 실행해 덮어 설치하면 설정·로그인이 그대로 유지돼요.</div>
+
+        <div class="upd-footer">
+          <button id="updSkipBtn" class="upd-skip-btn" type="button">이 버전 건너뛰기</button>
+          <button id="updLaterBtn" class="upd-later-btn" type="button">나중에</button>
         </div>
       </div>
     </div>

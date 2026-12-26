@@ -23,13 +23,13 @@ Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 
 [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 릴리스를 내려받아 설치하세요.
 
 #### 방법 1 — 설치 파일 (`setup.exe`, 권장)
-`GoogleCalendarWidget-v1.2.3-setup.exe`를 실행하세요. 관리자 권한 없이 `%LOCALAPPDATA%\Programs\GoogleCalendarWidget`에 설치되며, 시작 메뉴 바로가기(바탕화면 바로가기는 선택)를 만들어 줍니다. 새 버전을 덮어 설치해도 `bin\config.json`, `data\`, `userdata\`는 유지되며, 삭제할 때도 로그인 정보와 설정을 남길지(기본값: **남기기**) 선택할 수 있습니다.
+`GoogleCalendarWidget-v1.3.0-setup.exe`를 실행하세요. 관리자 권한 없이 `%LOCALAPPDATA%\Programs\GoogleCalendarWidget`에 설치되며, 시작 메뉴 바로가기(바탕화면 바로가기는 선택)를 만들어 줍니다. 새 버전을 덮어 설치해도 `bin\config.json`, `data\`, `userdata\`는 유지되며, 삭제할 때도 로그인 정보와 설정을 남길지(기본값: **남기기**) 선택할 수 있습니다.
 
 #### 방법 2 — 무설치 압축 파일 (`win-x64.zip`)
-`GoogleCalendarWidget-v1.2.3-win-x64.zip`을 원하는 폴더에 압축 해제한 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
+`GoogleCalendarWidget-v1.3.0-win-x64.zip`을 원하는 폴더에 압축 해제한 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
 
 ```shell
-# GoogleCalendarWidget-v1.2.3-win-x64.zip 압축 해제 후:
+# GoogleCalendarWidget-v1.3.0-win-x64.zip 압축 해제 후:
 launch.cmd
 ```
 
@@ -131,7 +131,8 @@ gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-setup.exe dist\GoogleC
 - **통합 OAuth 2.0 1클릭 로그인 & Windows DPAPI 토큰 암호화**: 위젯 내 설정 모달, `127.0.0.1` 루프백 PKCE 로그인, `CurrentUser` 암호화 저장 (텔레메트리 및 중계 서버 없음)
 - **한/영 실시간 전환** 및 언어별 공휴일 피드 연동
 - **Google 연락처 생일 표시** (읽기 전용)
-- **트레이 · 메뉴 제어**: 표시/숨김, 레이아웃 모드, 달력 표시 방식, 항상 위, **Windows 시작 시 자동 실행**, 언어 전환, 위치 초기화, Google 계정 연결, 종료
+- **새 버전 업데이트 알림**: 실행 시 · 하루 1회 GitHub 최신 릴리스를 조용히 확인해 상단 배지(`↑ vX.Y.Z`)와 변경 사항 모달(건너뛰기 지원)을 띄우며, `⋮` · 트레이 메뉴의 **업데이트 확인**으로 수동 확인도 지원
+- **트레이 · 메뉴 제어**: 표시/숨김, 레이아웃 모드, 달력 표시 방식, 항상 위, **Windows 시작 시 자동 실행**, 언어 전환, 위치 초기화, Google 계정 연결, 업데이트 확인, 종료
 
 ## 설정 (Configuration)
 

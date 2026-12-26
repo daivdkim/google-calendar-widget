@@ -43,8 +43,22 @@
   const menuGridBtns = document.querySelectorAll(".menu-grid-btn");
   const menuSquareSize = document.getElementById("menuSquareSize");
   const menuAuthSetup = document.getElementById("menuAuthSetup");
+  const menuCheckUpdate = document.getElementById("menuCheckUpdate");
   const menuHelp = document.getElementById("menuHelp");
   const menuExit = document.getElementById("menuExit");
+  const updatePill = document.getElementById("updatePill");
+  const updatePillVer = document.getElementById("updatePillVer");
+  const updateOverlay = document.getElementById("updateOverlay");
+  const updTitle = document.getElementById("updTitle");
+  const updVerPill = document.getElementById("updVerPill");
+  const updCloseBtn = document.getElementById("updCloseBtn");
+  const updNotesTitle = document.getElementById("updNotesTitle");
+  const updNotesList = document.getElementById("updNotesList");
+  const updOpenBtn = document.getElementById("updOpenBtn");
+  const updHint = document.getElementById("updHint");
+  const updSkipBtn = document.getElementById("updSkipBtn");
+  const updLaterBtn = document.getElementById("updLaterBtn");
+  let updateState = { manual: false, ok: true, currentVersion: "1.3.0", latestVersion: "1.3.0", hasUpdate: false, skipped: false, releaseUrl: "https://github.com/daivdkim/google-calendar-widget/releases", notes: [] };
   const authOverlay = document.getElementById("authOverlay");
   const authTitle = document.getElementById("authTitle");
   const authCloseBtn = document.getElementById("authCloseBtn");
@@ -340,6 +354,7 @@
     }
     menuSquareSize.textContent = en ? "Square Size (468×468)" : "정사각형 크기 (468×468)";
     if (menuAuthSetup) menuAuthSetup.textContent = en ? "Google Account Setup..." : "Google 계정 연결...";
+    renderUpdateUI();
     menuHelp.textContent = en ? "Help" : "도움말";
     renderAuthOverlay();
     menuExit.textContent = en ? "Hide" : "종료";
@@ -2105,7 +2120,95 @@
     authOverlay.classList.add("hidden");
   }
 
+  function renderUpdateUI() {
+    const en = isEn();
+    const u = updateState || {};
+    const showPill = !!(u.hasUpdate && !u.skipped && u.latestVersion);
+    if (updatePill) {
+      updatePill.classList.toggle("hidden", !showPill);
+      updatePill.title = en ? ("Update available: v" + u.latestVersion) : ("새 버전 v" + u.latestVersion + " 업데이트 가능");
+    }
+    if (updatePillVer && u.latestVersion) {
+      updatePillVer.textContent = "v" + u.latestVersion;
+    }
+    if (menuCheckUpdate) {
+      const base = en ? "Check for Updates" : "업데이트 확인";
+      menuCheckUpdate.textContent = u.hasUpdate && u.latestVersion ? (base + " (v" + u.latestVersion + ")") : base;
+    }
+    if (updTitle) updTitle.textContent = en ? "Update Available" : "새 버전이 있어요";
+    if (updVerPill) updVerPill.textContent = "v" + (u.currentVersion || "") + " → v" + (u.latestVersion || "");
+    if (updNotesTitle) updNotesTitle.textContent = en ? "What's new" : "주요 변경 사항";
+    if (updNotesList) {
+      updNotesList.innerHTML = "";
+      const arr = Array.isArray(u.notes) && u.notes.length > 0
+        ? u.notes
+        : [en ? "Bug fixes and improvements." : "버그 수정 및 사용성 개선"];
+      for (let i = 0; i < arr.length; i++) {
+        const li = document.createElement("li");
+        li.textContent = String(arr[i]);
+        updNotesList.appendChild(li);
+      }
+    }
+    if (updOpenBtn) updOpenBtn.textContent = en ? "Open Release Page ↗" : "다운로드 페이지 열기 ↗";
+    if (updHint) {
+      updHint.textContent = en
+        ? "Run setup.exe to update in place — settings and login stay intact."
+        : "setup.exe를 실행해 덮어 설치하면 설정·로그인이 그대로 유지돼요.";
+    }
+    if (updSkipBtn) updSkipBtn.textContent = en ? "Skip this version" : "이 버전 건너뛰기";
+    if (updLaterBtn) updLaterBtn.textContent = en ? "Later" : "나중에";
+  }
+
+  function openUpdateOverlay() {
+    if (!updateOverlay) return;
+    moreMenu.classList.add("hidden");
+    renderUpdateUI();
+    updateOverlay.classList.remove("hidden");
+  }
+
+  function closeUpdateOverlay() {
+    if (!updateOverlay) return;
+    updateOverlay.classList.add("hidden");
+  }
+
+  function applyUpdateState(upd) {
+    if (!upd) return;
+    updateState = upd;
+    renderUpdateUI();
+    const en = isEn();
+    if (upd.manual) {
+      if (!upd.ok) {
+        showInfoSnack(en ? "Could not check for updates" : "업데이트를 확인하지 못했어요", 3000, true);
+      } else if (upd.hasUpdate) {
+        openUpdateOverlay();
+      } else {
+        showInfoSnack(en ? ("You're up to date (v" + upd.currentVersion + ")") : ("이미 최신 버전이에요 (v" + upd.currentVersion + ")"), 2600);
+      }
+    }
+  }
+
   if (menuAuthSetup) menuAuthSetup.addEventListener("click", function () { openAuthOverlay(true); });
+  if (menuCheckUpdate) menuCheckUpdate.addEventListener("click", function () {
+    moreMenu.classList.add("hidden");
+    postHost({ type: "checkUpdate" });
+  });
+  if (updatePill) updatePill.addEventListener("click", openUpdateOverlay);
+  if (updCloseBtn) updCloseBtn.addEventListener("click", closeUpdateOverlay);
+  if (updLaterBtn) updLaterBtn.addEventListener("click", closeUpdateOverlay);
+  if (updateOverlay) updateOverlay.addEventListener("click", function (e) {
+    if (e.target === updateOverlay) closeUpdateOverlay();
+  });
+  if (updOpenBtn) updOpenBtn.addEventListener("click", function () {
+    const url = (updateState && updateState.releaseUrl) || "https://github.com/daivdkim/google-calendar-widget/releases";
+    postHost({ type: "openExternalUrl", url: url });
+    closeUpdateOverlay();
+  });
+  if (updSkipBtn) updSkipBtn.addEventListener("click", function () {
+    const ver = (updateState && updateState.latestVersion) || "";
+    postHost({ type: "skipUpdateVersion", version: ver });
+    closeUpdateOverlay();
+    showInfoSnack(isEn() ? ("Skipped v" + ver + " until next release") : ("v" + ver + " 알림을 건너뛰었어요"), 2600);
+  });
   menuHelp.addEventListener("click", openHelpPopover);
   menuExit.addEventListener("click", function () { moreMenu.classList.add("hidden"); postHost({ type: "exit" }); });
 
@@ -2214,6 +2317,7 @@
     if (e.key === "Escape") {
       moreMenu.classList.add("hidden");
       listMenu.classList.add("hidden");
+      closeUpdateOverlay();
       closePopovers();
       return;
     }
@@ -2278,6 +2382,9 @@
         autoAuthPrompted = true;
         openAuthOverlay(true);
       }
+    }
+    if (msg.update) {
+      applyUpdateState(Object.assign({}, msg.update, { manual: false }));
     }
     if (msg.tasks) applyTasksPayload(msg.tasks);
     else renderAll();
@@ -2356,6 +2463,9 @@
       else if (msg.type === "openAuthSetup") {
         if (msg.auth) authState = msg.auth;
         openAuthOverlay(true);
+      }
+      else if (msg.type === "updateState") {
+        applyUpdateState(msg.update);
       }
       else if (msg.type === "authResult") {
         if (msg.auth) authState = msg.auth;
