@@ -40,6 +40,9 @@ LicenseFile={#RepoRoot}\LICENSE
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+WizardSmallImageFile={#RepoRoot}\installer\wizard-small.bmp
+WizardImageFile={#RepoRoot}\installer\wizard-banner.bmp
+WizardImageStretch=yes
 ShowLanguageDialog=auto
 
 [Languages]
