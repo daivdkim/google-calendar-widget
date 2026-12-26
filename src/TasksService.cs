@@ -194,6 +194,12 @@ namespace GoogleCalendarWidget
             }
         }
 
+        private bool HasAnyTasksAuth()
+        {
+            if (_app.Auth != null && _app.Auth.HasUnifiedToken) return true;
+            return File.Exists(_credPath) && (File.Exists(_tokenDatPath) || File.Exists(_tokenPath));
+        }
+
         private void EnsureAuthLoaded()
         {
             lock (_authLock)
@@ -720,6 +726,7 @@ namespace GoogleCalendarWidget
             {
                 if (cmd == "refresh")
                 {
+                    if (!HasAnyTasksAuth()) return;
                     FetchFromGoogle();
                     SetStatusAndPush("apply|" + DateTime.UtcNow.Ticks);
                     return;

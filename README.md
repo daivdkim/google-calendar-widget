@@ -23,7 +23,7 @@ A fast, minimal desktop widget that brings **Google Calendar** and **Google Task
 Download the latest release archive from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases), extract it to a permanent folder, and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
 
 ```shell
-# Extract GoogleCalendarWidget-v1.2.2-win-x64.zip to a folder of your choice, then:
+# Extract GoogleCalendarWidget-v1.2.3-win-x64.zip to a folder of your choice, then:
 launch.cmd
 ```
 

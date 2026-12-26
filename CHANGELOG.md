@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-26
+
+### Fixed
+- **Clean first-run logs**: silenced harmless pre-login `error` entries in `widget.log` (`ical_url_missing`, `bday_fetch: token.dat 없음`, `op=refresh credentials.json 없음`) when no Google account has been connected yet.
+
 ## [1.2.2] - 2026-12-26
 
 ### Added

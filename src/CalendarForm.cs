@@ -1071,7 +1071,10 @@ namespace GoogleCalendarWidget
             }
             if (!File.Exists(_icalUrlPath))
             {
-                _app.Log("calendar", "error ical_url_missing");
+                if (_app.Auth != null && _app.Auth.HasLegacyToken)
+                {
+                    _app.Log("calendar", "error ical_url_missing");
+                }
                 return false;
             }
             string url = File.ReadAllText(_icalUrlPath, Encoding.UTF8).Trim();
@@ -1367,6 +1370,8 @@ namespace GoogleCalendarWidget
         private void RefreshBirthdaysAsync(bool force)
         {
             if (_bdayBusy) return;
+            bool hasAuth = (_app.Auth != null && _app.Auth.HasUnifiedToken) || File.Exists(_tokenDatPath);
+            if (!hasAuth) return;
             if (!force && File.Exists(_birthdaysCachePath) && (DateTime.UtcNow - _lastBdayFetchUtc).TotalMinutes < 30.0) return;
             _bdayBusy = true;
             _lastBdayFetchUtc = DateTime.UtcNow;

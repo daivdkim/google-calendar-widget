@@ -23,7 +23,7 @@ Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 
 [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 `.zip`을 내려받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
 
 ```shell
-# GoogleCalendarWidget-v1.2.2-win-x64.zip 압축 해제 후:
+# GoogleCalendarWidget-v1.2.3-win-x64.zip 압축 해제 후:
 launch.cmd
 ```
 
