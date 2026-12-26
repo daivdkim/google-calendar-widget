@@ -281,12 +281,29 @@
             </button>
             <div id="authGuidePanel" class="auth-guide-panel" aria-hidden="true">
               <div class="auth-guide-inner">
-                <div id="authGuideLinks" class="auth-links">
-                  <a href="#" data-ext="https://console.cloud.google.com/projectcreate">1. 프로젝트</a>
-                  <a href="#" data-ext="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">2. Calendar API</a>
-                  <a href="#" data-ext="https://console.cloud.google.com/apis/library/tasks.googleapis.com">3. Tasks API</a>
-                  <a href="#" data-ext="https://console.cloud.google.com/apis/credentials/consent">4. 동의 화면</a>
-                  <a href="#" data-ext="https://console.cloud.google.com/apis/credentials/oauthclient">5. OAuth JSON</a>
+                <ol id="authGuideSteps" class="auth-guide-steps">
+                  <li>
+                    <a class="auth-chip" href="#" data-ext="https://console.cloud.google.com/projectcreate">1. 프로젝트 ↗</a>
+                    <span class="auth-step-hint" data-hint="0">새 프로젝트 생성</span>
+                  </li>
+                  <li>
+                    <a class="auth-chip" href="#" data-ext="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">2. Calendar API ↗</a>
+                    <a class="auth-chip" href="#" data-ext="https://console.cloud.google.com/apis/library/tasks.googleapis.com">3. Tasks API ↗</a>
+                    <span class="auth-step-hint" data-hint="1">둘 다 <strong>사용</strong> 클릭</span>
+                  </li>
+                  <li>
+                    <a class="auth-chip" href="#" data-ext="https://console.cloud.google.com/apis/credentials/consent">4. 동의 화면 ↗</a>
+                    <span class="auth-step-hint" data-hint="2"><strong>외부</strong> → <strong>앱 게시(프로덕션)</strong> (7일 만료 방지)</span>
+                  </li>
+                  <li>
+                    <a class="auth-chip" href="#" data-ext="https://console.cloud.google.com/apis/credentials/oauthclient">5. OAuth JSON ↗</a>
+                    <span class="auth-step-hint" data-hint="3"><strong>데스크톱 앱</strong> 생성 → JSON 저장 후 위 버튼 선택</span>
+                  </li>
+                </ol>
+                <div id="authGuideNote" class="auth-guide-note">
+                  <span id="authGuideNoteText">로그인 경고 시 ‘고급 → 이동’ 클릭</span>
+                  <span aria-hidden="true">·</span>
+                  <a id="authGuideReadmeLink" href="#" data-ext="https://github.com/daivdkim/google-calendar-widget/blob/main/README.ko.md#초기-설정-initial-configuration">상세 가이드 ↗</a>
                 </div>
               </div>
             </div>

@@ -56,7 +56,9 @@
   const authGuideToggle = document.getElementById("authGuideToggle");
   const authGuidePanel = document.getElementById("authGuidePanel");
   const authGuideSummary = document.getElementById("authGuideSummary");
-  const authGuideLinks = document.getElementById("authGuideLinks");
+  const authGuideSteps = document.getElementById("authGuideSteps");
+  const authGuideNoteText = document.getElementById("authGuideNoteText");
+  const authGuideReadmeLink = document.getElementById("authGuideReadmeLink");
   const authStep2Title = document.getElementById("authStep2Title");
   const authStep2Desc = document.getElementById("authStep2Desc");
   const authLoginBtn = document.getElementById("authLoginBtn");
@@ -1990,23 +1992,53 @@
     authDisconnectBtn.textContent = en ? "Disconnect unified login" : "통합 연결 해제";
     authDoneBtn.textContent = en ? "Close" : "닫기";
 
-    const links = authGuideLinks.querySelectorAll("a[data-ext]");
+    const links = authGuideSteps ? authGuideSteps.querySelectorAll("a[data-ext]") : [];
     const koLabels = [
-      "1. 프로젝트",
-      "2. Calendar API",
-      "3. Tasks API",
-      "4. 동의 화면",
-      "5. OAuth JSON"
+      "1. 프로젝트 ↗",
+      "2. Calendar API ↗",
+      "3. Tasks API ↗",
+      "4. 동의 화면 ↗",
+      "5. OAuth JSON ↗"
     ];
     const enLabels = [
-      "1. Project",
-      "2. Calendar API",
-      "3. Tasks API",
-      "4. Consent",
-      "5. OAuth JSON"
+      "1. Project ↗",
+      "2. Calendar API ↗",
+      "3. Tasks API ↗",
+      "4. Consent ↗",
+      "5. OAuth JSON ↗"
     ];
     for (let i = 0; i < links.length; i++) {
       links[i].textContent = en ? enLabels[i] : koLabels[i];
+    }
+    const hints = authGuideSteps ? authGuideSteps.querySelectorAll(".auth-step-hint") : [];
+    const koHints = [
+      "새 프로젝트 생성",
+      "둘 다 <strong>사용</strong> 클릭",
+      "<strong>외부</strong> → <strong>앱 게시(프로덕션)</strong> (7일 만료 방지)",
+      "<strong>데스크톱 앱</strong> 생성 → JSON 저장 후 위 버튼 선택"
+    ];
+    const enHints = [
+      "Create a new project",
+      "Click <strong>Enable</strong> on both",
+      "<strong>External</strong> → <strong>Publish app</strong> (no 7-day expiry)",
+      "Create <strong>Desktop app</strong> → save JSON &amp; select above"
+    ];
+    for (let i = 0; i < hints.length; i++) {
+      hints[i].innerHTML = en ? enHints[i] : koHints[i];
+    }
+    if (authGuideNoteText) {
+      authGuideNoteText.textContent = en
+        ? "On unverified warning, click Advanced → Go to app"
+        : "로그인 경고 시 ‘고급 → 이동’ 클릭";
+    }
+    if (authGuideReadmeLink) {
+      authGuideReadmeLink.textContent = en ? "Full Guide ↗" : "상세 가이드 ↗";
+      authGuideReadmeLink.setAttribute(
+        "data-ext",
+        en
+          ? "https://github.com/daivdkim/google-calendar-widget/blob/main/README.md#initial-configuration"
+          : "https://github.com/daivdkim/google-calendar-widget/blob/main/README.ko.md#초기-설정-initial-configuration"
+      );
     }
 
     authStatusPill.className = "auth-pill " + (st.mode || "none");
@@ -2090,8 +2122,8 @@
   });
   if (authCancelLoginBtn) authCancelLoginBtn.addEventListener("click", function () { postHost({ type: "cancelOAuthLogin" }); });
   if (authDisconnectBtn) authDisconnectBtn.addEventListener("click", function () { postHost({ type: "disconnectOAuth" }); });
-  if (authGuideLinks) {
-    authGuideLinks.addEventListener("click", function (e) {
+  if (authGuidePanel) {
+    authGuidePanel.addEventListener("click", function (e) {
       const a = e.target.closest("a[data-ext]");
       if (!a) return;
       e.preventDefault();

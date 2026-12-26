@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-26
+
+### Added
+- **Inline step-by-step OAuth setup guide**: expanded the **`키 파일 발급 방법 보기` / `How to get your OAuth JSON`** accordion in the Google Account Setup modal with concise per-step instructions alongside each Google Cloud Console link (new project, enable both APIs, External → Publish app to avoid 7-day expiry, Desktop app JSON, unverified warning note, and link to the full README guide). All rows fit cleanly at both `540×435` and `468×468` with no scrolling.
+
 ## [1.2.1] - 2026-12-26
 
 ### Fixed

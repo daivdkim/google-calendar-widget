@@ -1497,7 +1497,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 10px;
   backdrop-filter: blur(2px);
 }
 .auth-overlay.hidden { display: none !important; }
@@ -1517,7 +1517,7 @@ html, body {
   border: 1px solid #DDE3EA;
   border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
-  padding: 12px 15px 10px;
+  padding: 11px 14px 9px;
   color: var(--text-main);
 }
 .auth-card::-webkit-scrollbar { width: 5px; }
@@ -1572,8 +1572,8 @@ html, body {
   border: 1px solid #E3E8EE;
   background: #F8FAFD;
   border-radius: 12px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  padding: 9px 11px;
+  margin-bottom: 7px;
 }
 
 .auth-step-row {
@@ -1707,16 +1707,26 @@ html, body {
   overflow: hidden;
 }
 
-.auth-links {
+.auth-guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.auth-guide-steps li {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 1px 0 2px;
+  align-items: center;
+  gap: 4px 5px;
+  font: 400 10.5px/15px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  color: #444746;
 }
-.auth-links a {
+.auth-chip {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: #FFFFFF;
   border: 1px solid #D2E3FC;
@@ -1726,10 +1736,33 @@ html, body {
   white-space: nowrap;
   transition: background 80ms linear, border-color 80ms linear;
 }
-.auth-links a:hover {
+.auth-chip:hover {
   background: #E8F0FE;
   border-color: #A8C7FA;
   text-decoration: none;
+}
+.auth-step-hint strong {
+  font-weight: 600;
+  color: #1F1F1F;
+}
+.auth-guide-note {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px dashed #DDE3EA;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font: 400 10.5px/14px "WidgetSans", "Segoe UI", "Malgun Gothic", sans-serif;
+  color: #5F6368;
+}
+.auth-guide-note a {
+  color: #0B57D0;
+  font-weight: 500;
+  text-decoration: none;
+}
+.auth-guide-note a:hover {
+  text-decoration: underline;
 }
 
 .auth-footer {
