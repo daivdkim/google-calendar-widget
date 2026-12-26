@@ -20,14 +20,23 @@ Material 3 (GM3 Light) 디자인, 투명 클릭 통과 배경, 깜빡임 없는 
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (Windows 11 및 대부분의 Windows 10에 기본 설치)
 - .NET Framework 4.x (Windows 기본 내장)
 
-[GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 `.zip`을 내려받아 원하는 폴더에 압축을 푼 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
+[GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases)에서 최신 릴리스를 내려받아 설치하세요.
+
+#### 방법 1 — 설치 파일 (`setup.exe`, 권장)
+`GoogleCalendarWidget-v1.2.3-setup.exe`를 실행하세요. 관리자 권한 없이 `%LOCALAPPDATA%\Programs\GoogleCalendarWidget`에 설치되며, 시작 메뉴 바로가기(바탕화면 바로가기는 선택)를 만들어 줍니다. 새 버전을 덮어 설치해도 `bin\config.json`, `data\`, `userdata\`는 유지되며, 삭제할 때도 로그인 정보와 설정을 남길지(기본값: **남기기**) 선택할 수 있습니다.
+
+#### 방법 2 — 무설치 압축 파일 (`win-x64.zip`)
+`GoogleCalendarWidget-v1.2.3-win-x64.zip`을 원하는 폴더에 압축 해제한 뒤 `launch.cmd` (또는 `bin\GoogleCalendarWidget.exe`)를 실행하세요.
 
 ```shell
 # GoogleCalendarWidget-v1.2.3-win-x64.zip 압축 해제 후:
 launch.cmd
 ```
 
-실행하면 작업 표시줄 트레이 아이콘과 함께 바탕화면에 위젯이 표시됩니다. 코드 서명이 없는 오픈소스 빌드이므로 첫 실행 시 Windows SmartScreen 경고가 뜰 수 있으며, 공식 릴리스를 받았다면 **추가 정보 → 실행**을 누르면 됩니다.
+- **zip 업데이트 방법:** 실행 중인 위젯을 먼저 종료한 뒤, 새 버전을 **기존에 쓰던 폴더에 덮어써야** `data\`, `userdata\`, `bin\config.json` 설정이 유지됩니다.
+- **zip → `setup.exe`로 설정 옮기기:** `setup.exe`로 설치한 뒤 위젯이 열렸으면 종료하고, 기존 zip 폴더의 `data\`와 `bin\config.json`을 `%LOCALAPPDATA%\Programs\GoogleCalendarWidget\`에 복사하면 됩니다 (`userdata\`는 WebView2 캐시라 복사하지 않아도 무방합니다).
+
+실행하면 작업 표시줄 트레이 아이콘과 함께 바탕화면에 위젯이 표시됩니다. 코드 서명이 없는 오픈소스 빌드이므로 `setup.exe` 또는 앱 첫 실행 시 Windows SmartScreen 경고가 뜰 수 있으며, 공식 릴리스를 받았다면 **추가 정보 → 실행**을 누르면 됩니다.
 
 Windows 시작 시 자동 실행하려면 위젯 **`⋮`** 메뉴 또는 트레이 아이콘 우클릭 메뉴에서 **`Windows 시작 시 자동 실행`**을 켜기만 하면 됩니다.
 
@@ -95,20 +104,21 @@ build.cmd
 
 ```powershell
 # 1. VERSION 수정 (예: 1.2.1, 1.3.0) 및 CHANGELOG.md 기록
-# 2. 실행 중인 위젯 종료 → AssemblyInfo 동기화 → 빌드 → 배포용 zip 생성:
+# 2. 실행 중인 위젯 종료 → AssemblyInfo 동기화 → 빌드 → zip + setup.exe 생성:
 Stop-Process -Name GoogleCalendarWidget -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 600
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1
+powershell -ExecutionPolicy Bypass -File scripts\package-installer.ps1 -SkipBuild
 
 # 3. 커밋, 태그, GitHub Release 발행:
 git add VERSION CHANGELOG.md src/AssemblyInfo.cs
 git commit -m "chore(release): v1.2.1"
 git tag -a v1.2.1 -m "Release v1.2.1"
 git push origin main --tags
-gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-win-x64.zip --title "v1.2.1" --notes "See CHANGELOG.md for details."
+gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-setup.exe dist\GoogleCalendarWidget-v1.2.1-win-x64.zip --title "v1.2.1" --notes "See CHANGELOG.md for details."
 ```
 
-자세한 체크리스트는 [docs/RELEASE.md](docs/RELEASE.md)를 참고하세요.
+`scripts\package-installer.ps1`은 Inno Setup 6 (`ISCC.exe`)으로 zip과 동일한 파일만 담아 `dist\GoogleCalendarWidget-v<VERSION>-setup.exe`를 생성합니다. 자세한 체크리스트는 [docs/RELEASE.md](docs/RELEASE.md)를 참고하세요.
 
 ## 주요 기능 (Features)
 

@@ -20,14 +20,23 @@ A fast, minimal desktop widget that brings **Google Calendar** and **Google Task
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (preinstalled on Windows 11 and most Windows 10 PCs)
 - .NET Framework 4.x (built into Windows)
 
-Download the latest release archive from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases), extract it to a permanent folder, and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
+Download the latest release from [GitHub Releases](https://github.com/daivdkim/google-calendar-widget/releases):
+
+#### Option 1 — Windows Installer (`setup.exe`, Recommended)
+Run `GoogleCalendarWidget-v1.2.3-setup.exe`. It installs per-user under `%LOCALAPPDATA%\Programs\GoogleCalendarWidget` (no administrator rights required), creates a Start Menu shortcut (plus an optional Desktop shortcut), and supports seamless in-place updates that preserve `bin\config.json`, `data\`, and `userdata\`. When uninstalling, you can choose whether to keep or remove your saved login and settings (defaults to **Keep**).
+
+#### Option 2 — Portable ZIP (`win-x64.zip`)
+Extract `GoogleCalendarWidget-v1.2.3-win-x64.zip` to a permanent folder and run `launch.cmd` (or `bin\GoogleCalendarWidget.exe`).
 
 ```shell
 # Extract GoogleCalendarWidget-v1.2.3-win-x64.zip to a folder of your choice, then:
 launch.cmd
 ```
 
-On launch, a tray icon appears in the Windows notification area and the widget opens on your desktop. Because release builds are not code-signed, Windows SmartScreen may show a warning on first launch — click **More info → Run anyway** if you trust the downloaded release.
+- **Updating the ZIP version:** Close the running widget first, then extract the new version **over the same folder** so your `data\`, `userdata\`, and `bin\config.json` are preserved.
+- **Migrating from ZIP to `setup.exe`:** Install `setup.exe`, close the widget if it launched, then copy `data\` and `bin\config.json` from your old ZIP folder into `%LOCALAPPDATA%\Programs\GoogleCalendarWidget\` (keep `userdata\` optional — it's only WebView2 cache).
+
+On launch, a tray icon appears in the Windows notification area and the widget opens on your desktop. Because release builds and the installer are not code-signed, Windows SmartScreen may show a warning on first run — click **More info → Run anyway** if you trust the downloaded release.
 
 To start automatically with Windows, toggle **Start with Windows** from either the in-widget **`⋮`** menu or the system tray icon menu.
 
@@ -99,20 +108,21 @@ Version management uses [`VERSION`](VERSION) (SemVer `X.Y.Z`) as the single sour
 
 ```powershell
 # 1. Bump VERSION (e.g. 1.2.1 or 1.3.0) and update CHANGELOG.md
-# 2. Stop the running widget, sync AssemblyInfo.cs, build, and create the release zip:
+# 2. Stop the running widget, sync AssemblyInfo.cs, build, and create both release artifacts:
 Stop-Process -Name GoogleCalendarWidget -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 600
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1
+powershell -ExecutionPolicy Bypass -File scripts\package-installer.ps1 -SkipBuild
 
 # 3. Commit, tag, and publish the GitHub Release:
 git add VERSION CHANGELOG.md src/AssemblyInfo.cs
 git commit -m "chore(release): v1.2.1"
 git tag -a v1.2.1 -m "Release v1.2.1"
 git push origin main --tags
-gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-win-x64.zip --title "v1.2.1" --notes "See CHANGELOG.md for details."
+gh release create v1.2.1 dist\GoogleCalendarWidget-v1.2.1-setup.exe dist\GoogleCalendarWidget-v1.2.1-win-x64.zip --title "v1.2.1" --notes "See CHANGELOG.md for details."
 ```
 
-`scripts\package.ps1` updates `src\AssemblyInfo.cs`, compiles `bin\GoogleCalendarWidget.exe`, builds a clean `dist\GoogleCalendarWidget-v<VERSION>-win-x64.zip` excluding all personal files (`data\`, `userdata\`, `config.json`, `widget.log`, `HANDOFF.md`), and prints its SHA-256 hash. See [docs/RELEASE.md](docs/RELEASE.md) for the full checklist.
+`scripts\package.ps1` updates `src\AssemblyInfo.cs`, compiles `bin\GoogleCalendarWidget.exe`, builds a clean `dist\GoogleCalendarWidget-v<VERSION>-win-x64.zip` excluding all personal files (`data\`, `userdata\`, `config.json`, `widget.log`, `HANDOFF.md`), and prints its SHA-256 hash. `scripts\package-installer.ps1` packages the exact same clean payload into `dist\GoogleCalendarWidget-v<VERSION>-setup.exe` using Inno Setup 6 (`ISCC.exe`). See [docs/RELEASE.md](docs/RELEASE.md) for the full checklist.
 
 ## Features
 
